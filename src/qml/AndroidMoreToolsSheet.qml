@@ -57,6 +57,14 @@ AndroidBottomSheet {
     // at the resting detent.
     readonly property var groups: [
         {
+            title: qsTr("AI editing"),
+            rows: [
+                { id: "autoEdit", label: qsTr("AI Shot Planner"),
+                  detail: qsTr("Analyze shots and preview a rough-cut plan"),
+                  icon: Theme.icons.sparkles }
+            ]
+        },
+        {
             title: qsTr("Clip"),
             rows: [
                 { id: "selectMultiple", label: qsTr("Select multiple"),
@@ -234,6 +242,8 @@ AndroidBottomSheet {
     // button it replaces read, so a row appears the moment its action becomes possible.
     function rowVisible(id) {
         switch (id) {
+        case "autoEdit":
+            return root.hasSelection && root.clipInfo.kind === "video"
         case "selectMultiple":
             return root.hasSelection && !!root.panel && root.panel.multiSelectActive === false
         case "cut":
@@ -346,6 +356,10 @@ AndroidBottomSheet {
         const track = EditorState.selectedTrack
         const clipIndex = EditorState.selectedClip
         switch (id) {
+        case "autoEdit":
+            if (ShellBridge.main.editorPage)
+                ShellBridge.main.editorPage.openTool("autoEdit");
+            break;
         case "selectMultiple":
             root.panel.multiSelectActive = true
             break
