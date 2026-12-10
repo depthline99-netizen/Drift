@@ -201,7 +201,7 @@ Item {
                 width: body.width
                 wrapMode: Text.WordWrap
                 text: root.editPlan.warning || ""
-                color: Theme.c.androidToolPage.warning
+                color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSm
             }
