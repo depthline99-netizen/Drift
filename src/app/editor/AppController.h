@@ -656,6 +656,9 @@ public:
     void setSelectedSubtitleCue(int index);
     void setProjectName(const QString &name);
 
+    // Applies an offline AI rough-cut EDL to a fresh video track as one undoable edit.
+    // Each entry is {assetId, sourceIn, sourceOut} in seconds; existing tracks are untouched.
+    Q_INVOKABLE QVariantMap applyAutoEditPlan(const QVariantList &entries);
     Q_INVOKABLE void addClipFromAsset(int assetIndex);
     // Multi-select "Add to timeline": each asset lands on its own kind-appropriate default
     // track (creating one if needed, exactly like addClipFromAsset), placed back to back in
