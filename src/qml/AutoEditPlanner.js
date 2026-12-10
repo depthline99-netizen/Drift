@@ -1,0 +1,202 @@
+.pragma library
+
+// Deterministic, offline edit-planning primitives. Inputs are measured features;
+// this module does not decode media or claim semantic understanding.
+
+function finite(value, fallback) {
+    var n = Number(value);
+    return isFinite(n) ? n : fallback;
+}
+
+function clamp(value, low, high) {
+    return Math.max(low, Math.min(high, value));
+}
+
+function mean(values, fallback) {
+    if (!values.length)
+        return fallback;
+    var total = 0;
+    for (var i = 0; i < values.length; ++i)
+        total += values[i];
+    return total / values.length;
+}
+
+function median(values, fallback) {
+    if (!values.length)
+        return fallback;
+    var sorted = values.slice().sort(function(a, b) { return a - b; });
+    var middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle]
+                             : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function featureValues(shots, key, minValue) {
+    var result = [];
+    for (var i = 0; i < shots.length; ++i) {
+        var value = finite(shots[i][key], NaN);
+        if (isFinite(value) && (minValue === undefined || value >= minValue))
+            result.push(value);
+    }
+    return result;
+}
+
+// referenceShots: [{duration, brightness, contrast, aspectRatio, motion, beatTimes?}]
+function createReferenceProfile(referenceShots) {
+    var shots = referenceShots || [];
+    var durations = featureValues(shots, "duration", 0.05);
+    if (!durations.length)
+        return { valid: false, reason: "Reference has no measurable shot durations." };
+
+    return {
+        valid: true,
+        shotCount: durations.length,
+        medianShotSeconds: median(durations, 2.5),
+        meanShotSeconds: mean(durations, 2.5),
+        brightness: mean(featureValues(shots, "brightness"), 0.5),
+        contrast: mean(featureValues(shots, "contrast"), 0.5),
+        aspectRatio: mean(featureValues(shots, "aspectRatio", 0.1), 1.0),
+        motion: mean(featureValues(shots, "motion"), 0.0)
+    };
+}
+
+function similarity(a, b, tolerance) {
+    if (!isFinite(a) || !isFinite(b))
+        return 0.5;
+    return clamp(1.0 - Math.abs(a - b) / Math.max(tolerance, Math.abs(b), 0.0001), 0, 1);
+}
+
+// Candidate fields: {assetId, start, end, duration, brightness, contrast,
+// aspectRatio, motion, blackRatio, rating, id}. Scores are inspectable 0..100.
+function rankCandidates(profile, candidates, options) {
+    if (!profile || !profile.valid)
+        return [];
+    var opts = options || {};
+    var maxBlack = finite(opts.maxBlackRatio, 0.12);
+    var ranked = [];
+    var input = candidates || [];
+
+    for (var i = 0; i < input.length; ++i) {
+        var shot = input[i];
+        var start = finite(shot.start, NaN);
+        var end = finite(shot.end, NaN);
+        var duration = finite(shot.duration, end - start);
+        var blackRatio = clamp(finite(shot.blackRatio, 0), 0, 1);
+        if (!shot.assetId || !isFinite(start) || !isFinite(end)
+                || start < 0 || end <= start || duration <= 0 || blackRatio > maxBlack)
+            continue;
+
+        var durationScore = similarity(duration, profile.medianShotSeconds,
+                                       Math.max(0.75, profile.medianShotSeconds));
+        var brightnessScore = similarity(finite(shot.brightness, profile.brightness),
+                                         profile.brightness, 0.65);
+        var contrastScore = similarity(finite(shot.contrast, profile.contrast),
+                                       profile.contrast, 0.75);
+        var aspectScore = similarity(finite(shot.aspectRatio, profile.aspectRatio),
+                                     profile.aspectRatio, Math.max(0.4, profile.aspectRatio));
+        var motionScore = similarity(finite(shot.motion, profile.motion),
+                                     profile.motion, Math.max(0.5, profile.motion));
+        var qualityScore = clamp(finite(shot.rating, 3) / 5, 0, 1);
+        var blackScore = 1 - blackRatio;
+
+        var score = 100 * (
+            durationScore * 0.28
+            + brightnessScore * 0.13
+            + contrastScore * 0.08
+            + aspectScore * 0.16
+            + motionScore * 0.12
+            + qualityScore * 0.08
+            + blackScore * 0.15
+        );
+        ranked.push({
+            id: shot.id || (String(shot.assetId) + ":" + start.toFixed(3)),
+            assetId: shot.assetId,
+            start: start,
+            end: end,
+            duration: duration,
+            score: Math.round(score * 100) / 100,
+            scoreParts: {
+                duration: durationScore,
+                brightness: brightnessScore,
+                contrast: contrastScore,
+                aspect: aspectScore,
+                motion: motionScore,
+                quality: qualityScore,
+                blackFrameSafety: blackScore
+            }
+        });
+    }
+
+    ranked.sort(function(a, b) {
+        return b.score - a.score || a.assetId.localeCompare(b.assetId) || a.start - b.start;
+    });
+    return ranked;
+}
+
+// Greedy, deterministic selection. A source interval is never used twice.
+// The output is an editable EDL; callers must map it to native timeline clips.
+function buildEditDecisionList(rankedShots, options) {
+    var opts = options || {};
+    var targetSeconds = finite(opts.targetSeconds, 30);
+    var minShot = Math.max(0.25, finite(opts.minShotSeconds, 0.75));
+    var maxShot = Math.max(minShot, finite(opts.maxShotSeconds, 6));
+    var gap = Math.max(0, finite(opts.minimumSourceGapSeconds, 0.05));
+    if (targetSeconds <= 0)
+        return { valid: false, reason: "Target duration must be greater than zero.", clips: [] };
+
+    var selected = [];
+    var used = {};
+    var total = 0;
+    var shots = rankedShots || [];
+
+    for (var i = 0; i < shots.length && total < targetSeconds; ++i) {
+        var shot = shots[i];
+        var key = String(shot.assetId);
+        var start = finite(shot.start, NaN);
+        var end = finite(shot.end, NaN);
+        if (!key || !isFinite(start) || !isFinite(end) || end <= start)
+            continue;
+
+        var intervals = used[key] || [];
+        var overlaps = false;
+        for (var j = 0; j < intervals.length; ++j) {
+            if (start < intervals[j].end + gap && end > intervals[j].start - gap) {
+                overlaps = true;
+                break;
+            }
+        }
+        if (overlaps)
+            continue;
+
+        var remaining = targetSeconds - total;
+        var available = end - start;
+        var take = Math.min(available, maxShot, remaining);
+        if (take < minShot && remaining > minShot)
+            continue;
+        if (take <= 0)
+            continue;
+
+        var clip = {
+            order: selected.length,
+            assetId: shot.assetId,
+            sourceIn: start,
+            sourceOut: start + take,
+            duration: take,
+            matchScore: shot.score
+        };
+        selected.push(clip);
+        intervals.push({ start: start, end: start + take });
+        used[key] = intervals;
+        total += take;
+    }
+
+    return {
+        valid: selected.length > 0,
+        complete: total >= targetSeconds - 0.001,
+        targetSeconds: targetSeconds,
+        actualSeconds: Math.round(total * 1000) / 1000,
+        clips: selected,
+        warning: total < targetSeconds - 0.001
+            ? "Not enough unique usable footage to reach the requested duration."
+            : ""
+    };
+}
