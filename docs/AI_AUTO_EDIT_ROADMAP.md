@@ -67,4 +67,6 @@ Add automated tests for:
 
 - Baseline Drift 0.9.4 Android workflow builds successfully on `base-v0.9.4`.
 - Added `src/qml/AutoEditPlanner.js`, registered in the QML module. It computes a reference profile from supplied shot measurements, ranks candidate shots with inspectable weighted scores, rejects malformed/black-heavy candidates, avoids reusing overlapping source intervals, and emits a non-destructive EDL object.
-- The planner is a first executable algorithm component, not yet connected to media decoding, the Android UI, timeline creation, or export. No APK containing this new code has been built or device-tested yet.
+- Added `src/qml/components/android/pages/AndroidAutoEditPage.qml` and exposed it as **AI Shot Planner** in Android More Tools for a selected video clip. The page runs the existing scene detector, feeds its measured shot duration/motion into the planner, and displays ranked shots plus a 20-second EDL preview.
+- The current page is a single-source rough-cut prototype: it does not compare a separate reference video, measure brightness/colour or black frames, or insert the EDL into the timeline. It does not yet create or export an edited video.
+- The Android page and QML registration have been committed, but the updated branch has not yet been rebuilt or tested on a device.
