@@ -80,9 +80,12 @@ function rankCandidates(profile, candidates, options) {
         var start = finite(shot.start, NaN);
         var end = finite(shot.end, NaN);
         var duration = finite(shot.duration, end - start);
-        var blackRatio = clamp(finite(shot.blackRatio, 0), 0, 1);
+        var blackValue = Number(shot.blackRatio);
+        var blackMeasured = isFinite(blackValue);
+        var blackRatio = blackMeasured ? clamp(blackValue, 0, 1) : 0;
         if (!shot.assetId || !isFinite(start) || !isFinite(end)
-                || start < 0 || end <= start || duration <= 0 || blackRatio > maxBlack)
+                || start < 0 || end <= start || duration <= 0
+                || (blackMeasured && blackRatio > maxBlack))
             continue;
 
         var durationScore = similarity(duration, profile.medianShotSeconds,
@@ -96,7 +99,8 @@ function rankCandidates(profile, candidates, options) {
         var motionScore = similarity(finite(shot.motion, profile.motion),
                                      profile.motion, Math.max(0.5, profile.motion));
         var qualityScore = clamp(finite(shot.rating, 3) / 5, 0, 1);
-        var blackScore = 1 - blackRatio;
+        // Missing black-frame measurements stay neutral; never treat unknown as clean footage.
+        var blackScore = blackMeasured ? 1 - blackRatio : 0.5;
 
         var score = 100 * (
             durationScore * 0.28
