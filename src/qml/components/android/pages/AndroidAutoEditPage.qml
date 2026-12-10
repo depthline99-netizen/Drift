@@ -389,7 +389,7 @@ Item {
             Text {
                 width: body.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Current status: reference shot-boundary analysis is available. Automatic reference-to-footage matching, visual-style measurements, black-frame detection, timeline assembly and final automatic export are not implemented yet.")
+                text: qsTr("Current status: reference-to-footage rough-cut matching uses shot duration and motion only, and can add trimmed clips to a new timeline track. Perceptual visual-style matching, brightness/contrast analysis, black-frame detection and final automatic export are not implemented yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
