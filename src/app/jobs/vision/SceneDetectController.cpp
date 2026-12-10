@@ -84,7 +84,9 @@ void SceneDetectController::detectAsset(const QString &assetId, double minSceneS
             m_sceneDetectStatus = ok ? tr("Done") : error;
             emit statusChanged();
             if (ok) {
-                applySceneAnalysis(analysis, assetId, path, rotation);
+                m_referenceScenes = sceneRowsFromAnalysis(analysis);
+                m_referenceAssetId = assetId;
+                emit referenceListChanged();
                 m_app->setLastMessage(tr("Analysed reference: %n scene(s)", nullptr,
                                           int(analysis.scenes.size())));
             } else if (!error.isEmpty()) {
