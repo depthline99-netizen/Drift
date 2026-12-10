@@ -3987,6 +3987,67 @@ AppController::SequenceResult AppController::setTrackSequence(int trackIndex, co
     return result;
 }
 
+
+QVariantMap AppController::applyAutoEditPlan(const QVariantList &items)
+{
+    const auto failure = [](const QString &message) {
+        return QVariantMap{{QStringLiteral("ok"), false},
+                           {QStringLiteral("error"), message}};
+    };
+    if (!m_assetLibrary || items.isEmpty())
+        return failure(tr("The rough-cut plan is empty or the media bin is unavailable."));
+
+    QList<SequenceEntry> entries;
+    entries.reserve(items.size());
+    for (int i = 0; i < items.size(); ++i) {
+        const QVariantMap item = items.at(i).toMap();
+        const QString assetId = item.value(QStringLiteral("assetId")).toString();
+        const int assetIndex = m_assetLibrary->indexOfId(assetId);
+        bool inOk = false;
+        bool outOk = false;
+        const double sourceIn = item.value(QStringLiteral("sourceIn")).toDouble(&inOk);
+        const double sourceOut = item.value(QStringLiteral("sourceOut")).toDouble(&outOk);
+        if (assetIndex < 0 || !inOk || !outOk || !qIsFinite(sourceIn) || !qIsFinite(sourceOut)
+            || sourceIn < 0.0 || sourceOut <= sourceIn) {
+            return failure(tr("Rough-cut entry %1 has an invalid asset or source range.").arg(i + 1));
+        }
+        const QVariantMap asset = m_assetLibrary->assetAt(assetIndex);
+        if (asset.value(QStringLiteral("kind")).toString() != QStringLiteral("video"))
+            return failure(tr("Rough-cut entry %1 is not a video asset.").arg(i + 1));
+
+        SequenceEntry entry;
+        entry.assetIndex = assetIndex;
+        entry.srcInUs = drift::secondsToUs(sourceIn);
+        entry.srcOutUs = drift::secondsToUs(sourceOut);
+        entries.append(entry);
+    }
+
+    const drift::Project before = m_project;
+    m_mcpController->beginBatch();
+    const int trackIndex = drift::insertTrackAboveForClipType(
+        m_project, m_project.tracks().size(), drift::ClipType::Video);
+    if (trackIndex < 0) {
+        m_project = before;
+        m_mcpController->endBatch(tr("Apply AI rough cut"), false);
+        return failure(tr("Could not create a video track for the rough cut."));
+    }
+
+    const SequenceResult sequence = setTrackSequence(trackIndex, entries, m_playheadUs);
+    if (!sequence.error.isEmpty()) {
+        m_project = before;
+        m_mcpController->endBatch(tr("Apply AI rough cut"), false);
+        return failure(sequence.error);
+    }
+
+    m_mcpController->endBatch(tr("Apply AI rough cut"), true);
+    return {
+        {QStringLiteral("ok"), true},
+        {QStringLiteral("trackIndex"), trackIndex},
+        {QStringLiteral("clipCount"), sequence.created.size()},
+        {QStringLiteral("clipIds"), sequence.created},
+    };
+}
+
 void AppController::duplicateSelectedClip()
 {
     if (m_selectedTrack < 0 || m_selectedClip < 0)
