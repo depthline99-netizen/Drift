@@ -47,6 +47,9 @@ public:
     // minSceneSeconds <= 0 means "leave the engine default alone".
     Q_INVOKABLE void detect(int trackIndex, int clipIndex, bool withObjects,
                             double minSceneSeconds = 0.0);
+    // Analyses a video directly from the media bin, without placing it on the timeline.
+    // On success clipId carries the asset id so callers can distinguish this source scan.
+    Q_INVOKABLE void detectAsset(const QString &assetId, double minSceneSeconds = 0.0);
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void clear();
     // Move the playhead to a detected scene. Scenes are in source time; this maps back
@@ -109,5 +112,6 @@ private:
     double m_sceneDetectProgress = 0.0;
     QString m_sceneDetectStatus;
     QAtomicInt m_sceneDetectCancel = 0;
+    QSharedPointer<QAtomicInt> m_assetDetectCancel;
     quint64 m_sceneGeneration = 0;
 };
