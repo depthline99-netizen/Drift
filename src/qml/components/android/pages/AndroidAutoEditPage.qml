@@ -285,6 +285,20 @@ Item {
             }
             Button {
                 width: parent.width
+                text: qsTr("4 · Add rough cut to a new timeline track")
+                enabled: !!root.editPlan.valid && root.editPlan.clips && root.editPlan.clips.length > 0
+                onClicked: {
+                    var result = EditorState.applyAutoEditPlan(root.editPlan.clips)
+                    if (result.ok) {
+                        root.message = qsTr("Added %1 trimmed clips to a new video track. Undo is available.")
+                            .arg(result.clipCount)
+                    } else {
+                        root.message = result.error || qsTr("Could not apply the rough cut.")
+                    }
+                }
+            }
+            Button {
+                width: parent.width
                 text: qsTr("Analyze selected timeline clip")
                 enabled: !EditorState.scenes.detecting && root.trackIndex >= 0 && root.clipIndex >= 0
                 onClicked: root.analyzeSelectedClip()
