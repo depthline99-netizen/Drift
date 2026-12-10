@@ -38,7 +38,6 @@ Item {
         // Drift's detector currently provides shot duration, motion, loudness and
         // detector confidence. This MVP only scores the measured duration/motion;
         // it does not invent brightness, colour, semantic or black-frame measurements.
-        var referenceRows = []
         var candidates = []
         var assetId = EditorState.scenes.clipId
         for (var i = 0; i < scenes.length; ++i) {
@@ -48,7 +47,6 @@ Item {
             if (!isFinite(start) || !isFinite(end) || end <= start)
                 continue
             var duration = Number(row.duration) || (end - start)
-            referenceRows.push({ duration: duration, motion: Number(row.motion) || 0 })
             candidates.push({
                 id: String(i),
                 assetId: assetId,
@@ -59,19 +57,16 @@ Item {
             })
         }
 
-        var profile = Planner.createReferenceProfile(referenceRows)
-        if (!profile.valid) {
-            message = profile.reason
-            return
-        }
-        rankedShots = Planner.rankCandidates(profile, candidates)
+        // Source-order preview only: matching this clip against itself is misleading.
+        candidates.sort(function(a, b) { return a.start - b.start })
+        rankedShots = candidates
         editPlan = Planner.buildEditDecisionList(rankedShots, {
             targetSeconds: 20,
             minShotSeconds: 0.5,
             maxShotSeconds: 4
         })
         message = editPlan.valid
-            ? qsTr("Plan ready: %1 shots · %2 seconds. This is a preview only.")
+            ? qsTr("Preview ready: %1 segments · %2 seconds. This is not an AI reference match.")
                 .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
             : (editPlan.warning || qsTr("No usable shots were found."))
     }
@@ -110,7 +105,7 @@ Item {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Offline prototype. Uses Drift scene detection to rank shots by measured duration and motion, then previews an edit decision list.")
+                text: qsTr("Offline prototype. Detects shots in the selected clip and previews a simple source-order rough cut.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSm
@@ -150,7 +145,7 @@ Item {
             }
             Text {
                 visible: root.rankedShots.length > 0
-                text: qsTr("Ranked shots")
+                text: qsTr("Detected shots · source order")
                 color: Theme.c.androidToolPage.foreground
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeMd
@@ -162,11 +157,10 @@ Item {
                     required property var modelData
                     width: body.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("Shot %1 · %2–%3s · score %4")
+                    text: qsTr("Shot %1 · %2–%3s")
                         .arg(modelData.id)
                         .arg(modelData.start.toFixed(2))
                         .arg(modelData.end.toFixed(2))
-                        .arg(modelData.score.toFixed(1))
                     color: Theme.c.androidToolPage.foregroundMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSm
@@ -208,7 +202,7 @@ Item {
             Text {
                 width: body.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Limitations: this first version does not compare a separate reference video, inspect colour/brightness, detect black frames, or place clips on the timeline. It only creates a reviewable plan.")
+                text: qsTr("Limitations: no separate reference-video analysis, AI shot matching, colour/brightness analysis, black-frame detection, automatic timeline insertion, or finished-video export yet. This is a source-order preview only.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
