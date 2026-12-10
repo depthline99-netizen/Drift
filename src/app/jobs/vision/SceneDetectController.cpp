@@ -30,6 +30,68 @@ void SceneDetectController::setThreshold(double threshold)
 void SceneDetectController::cancel()
 {
     m_sceneDetectCancel.storeRelaxed(1);
+    if (m_assetDetectCancel)
+        m_assetDetectCancel->storeRelaxed(1);
+}
+
+void SceneDetectController::detectAsset(const QString &assetId, double minSceneSeconds)
+{
+    if (m_sceneDetecting) {
+        m_app->setLastMessage(tr("Already looking for scenes"), QStringLiteral("warning"));
+        return;
+    }
+    const drift::MediaAsset *asset = m_app->m_project.asset(assetId);
+    if (!asset || asset->kind != drift::MediaKind::Video || asset->path.isEmpty()
+        || asset->durationUs <= 0) {
+        emit finished(false, tr("Choose an imported video reference first"));
+        return;
+    }
+
+    m_sceneDetectCancel.storeRelaxed(0);
+    m_assetDetectCancel = QSharedPointer<QAtomicInt>::create(0);
+    m_sceneDetectProgress = 0.0;
+    emit progressChanged();
+    m_sceneDetectStatus = tr("Getting reference ready…");
+    emit statusChanged();
+    m_sceneDetecting = true;
+    emit detectingChanged();
+    const quint64 generation = ++m_sceneGeneration;
+    const QString path = asset->path;
+    const int rotation = drift::rotationCorrectionOf(*asset);
+    const drift::TimeUs duration = asset->durationUs;
+    const auto cancel = m_assetDetectCancel;
+
+    detectSource(path, rotation, 0, duration, minSceneSeconds, threshold(), cancel,
+        [this, generation](double fraction, const QString &status) {
+            if (generation != m_sceneGeneration)
+                return;
+            m_sceneDetectProgress = fraction;
+            emit progressChanged();
+            if (!status.isEmpty() && status != m_sceneDetectStatus) {
+                m_sceneDetectStatus = status;
+                emit statusChanged();
+            }
+        },
+        [this, generation, assetId, path, rotation, cancel](
+            bool ok, const drift::SceneAnalysis &analysis, const QString &error) {
+            if (generation != m_sceneGeneration)
+                return;
+            m_assetDetectCancel.clear();
+            m_sceneDetecting = false;
+            emit detectingChanged();
+            m_sceneDetectProgress = ok ? 1.0 : 0.0;
+            emit progressChanged();
+            m_sceneDetectStatus = ok ? tr("Done") : error;
+            emit statusChanged();
+            if (ok) {
+                applySceneAnalysis(analysis, assetId, path, rotation);
+                m_app->setLastMessage(tr("Analysed reference: %n scene(s)", nullptr,
+                                          int(analysis.scenes.size())));
+            } else if (!error.isEmpty()) {
+                m_app->setLastMessage(error, QStringLiteral("error"));
+            }
+            emit finished(ok, error);
+        });
 }
 
 
