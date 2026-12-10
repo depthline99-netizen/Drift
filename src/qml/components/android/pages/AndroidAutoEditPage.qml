@@ -13,7 +13,7 @@ Item {
     property var rankedShots: []
     property var editPlan: ({})
     property string message: qsTr("Choose an imported reference video to analyse its editing structure.")
-    property string referenceAssetId: ""
+    readonly property string referenceAssetId: EditorState.scenes.referenceAssetId
     property var referenceAssets: {
         void AssetLibrary.count
         var rows = []
@@ -85,8 +85,8 @@ Item {
     Connections {
         target: EditorState.scenes
         function onFinished(ok, error) {
-            if (ok && root.referenceAssetId !== "" && EditorState.scenes.clipId === root.referenceAssetId)
-                root.message = qsTr("Reference analysed: %1 shots detected.").arg(root.scenes.length)
+            if (ok && root.referenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.referenceAssetId)
+                root.message = qsTr("Reference analysed: %1 shots detected.").arg(EditorState.scenes.referenceList.length)
             else if (ok && root.hasScenesForSelection)
                 root.message = qsTr("Found %1 shots. Generate a rough-cut plan next.").arg(root.scenes.length)
             else if (!ok)
@@ -158,8 +158,8 @@ Item {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: root.referenceAssetId !== "" && EditorState.scenes.clipId === root.referenceAssetId
-                    ? qsTr("Reference analysis: %1 detected shots").arg(root.scenes.length)
+                text: root.referenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.referenceAssetId
+                    ? qsTr("Reference analysis: %1 detected shots").arg(EditorState.scenes.referenceList.length)
                     : qsTr("No reference analysis loaded yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
