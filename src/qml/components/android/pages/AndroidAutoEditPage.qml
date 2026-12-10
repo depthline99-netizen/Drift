@@ -13,7 +13,8 @@ Item {
     property var rankedShots: []
     property var editPlan: ({})
     property string message: qsTr("Choose an imported reference video to analyse its editing structure.")
-    readonly property string referenceAssetId: EditorState.scenes.referenceAssetId
+    readonly property string analyzedReferenceAssetId: EditorState.scenes.referenceAssetId
+    property string selectedReferenceAssetId: ""
     property var referenceAssets: {
         void AssetLibrary.count
         var rows = []
@@ -85,7 +86,7 @@ Item {
     Connections {
         target: EditorState.scenes
         function onFinished(ok, error) {
-            if (ok && root.referenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.referenceAssetId)
+            if (ok && root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId)
                 root.message = qsTr("Reference analysed: %1 shots detected.").arg(EditorState.scenes.referenceList.length)
             else if (ok && root.hasScenesForSelection)
                 root.message = qsTr("Found %1 shots. Generate a rough-cut plan next.").arg(root.scenes.length)
@@ -138,7 +139,7 @@ Item {
                 textRole: "name"
                 valueRole: "id"
                 onActivated: index => {
-                    root.referenceAssetId = root.referenceAssets[index].id
+                    root.selectedReferenceAssetId = root.referenceAssets[index].id
                     root.rankedShots = []
                     root.editPlan = ({})
                     root.message = qsTr("Reference selected. Analyse it to measure its shot structure.")
@@ -147,12 +148,12 @@ Item {
             Button {
                 width: parent.width
                 text: EditorState.scenes.detecting ? qsTr("Analyzing…") : qsTr("1 · Analyze reference video")
-                enabled: !EditorState.scenes.detecting && root.referenceAssetId !== ""
+                enabled: !EditorState.scenes.detecting && root.selectedReferenceAssetId !== ""
                 onClicked: {
                     root.rankedShots = []
                     root.editPlan = ({})
                     root.message = qsTr("Analysing reference video…")
-                    EditorState.scenes.detectAsset(root.referenceAssetId)
+                    EditorState.scenes.detectAsset(root.selectedReferenceAssetId)
                 }
             }
             Text {
