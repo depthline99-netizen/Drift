@@ -126,7 +126,11 @@ Item {
                 root.scanNextBatchAsset()
             } else if (ok && root.hasScenesForSelection)
                 root.message = qsTr("Found %1 shots. Generate a rough-cut plan next.").arg(root.scenes.length)
-            else if (!ok)
+            else if (!ok && root.batchScanning) {
+                root.message = qsTr("A footage scan failed; continuing with the next video.")
+                root.batchIndex += 1
+                root.scanNextBatchAsset()
+            } else if (!ok)
                 root.message = error || qsTr("Shot analysis failed.")
         }
     }
