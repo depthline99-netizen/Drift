@@ -66,4 +66,5 @@ Add automated tests for:
 ## Current status
 
 - Baseline Drift 0.9.4 Android workflow builds successfully on `base-v0.9.4`.
-- This roadmap is documentation only. No reference-profile, shot-ranking, or automatic EDL implementation is included yet.
+- Added `src/qml/AutoEditPlanner.js`, registered in the QML module. It computes a reference profile from supplied shot measurements, ranks candidate shots with inspectable weighted scores, rejects malformed/black-heavy candidates, avoids reusing overlapping source intervals, and emits a non-destructive EDL object.
+- The planner is a first executable algorithm component, not yet connected to media decoding, the Android UI, timeline creation, or export. No APK containing this new code has been built or device-tested yet.
