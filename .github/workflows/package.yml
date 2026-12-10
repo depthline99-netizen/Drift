@@ -1764,19 +1764,26 @@ jobs:
           mkdir -p dist
           OUT="dist/Drift-${VERSION}-${ABI}.apk"
 
-          if [ -z "${KEYSTORE_B64:-}" ]; then
-            echo "::warning::ANDROID_KEYSTORE_BASE64 not set; uploading unsigned APK"
-            cp "$APK" "$OUT"
-            exit 0
-          fi
-
           BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)"
           KS="$RUNNER_TEMP/release.jks"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+            SIGN_PASS="$KEYSTORE_PASSWORD"
+            SIGN_ALIAS="$KEY_ALIAS"
+          else
+            # CI-only fallback: generate a temporary signing key so the APK is installable.
+            # This key is unique to this workflow run; uninstall an older CI build before updating.
+            echo "::warning::No release keystore configured; generating a temporary CI signing key"
+            keytool -genkeypair -noprompt -keystore "$KS" -storepass drift-ci-temp \
+              -keypass drift-ci-temp -alias drift-ci -keyalg RSA -keysize 2048 \
+              -validity 3650 -dname "CN=Drift CI, OU=Build, O=Drift, L=CI, ST=CI, C=US"
+            SIGN_PASS="drift-ci-temp"
+            SIGN_ALIAS="drift-ci"
+          fi
           "$BT/zipalign" -p -f 4 "$APK" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign \
-            --ks "$KS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
-            --ks-key-alias "$KEY_ALIAS" \
+            --ks "$KS" --ks-pass "pass:$SIGN_PASS" --key-pass "pass:$SIGN_PASS" \
+            --ks-key-alias "$SIGN_ALIAS" \
             --out "$OUT" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --print-certs "$OUT"
           rm -f "$KS"
