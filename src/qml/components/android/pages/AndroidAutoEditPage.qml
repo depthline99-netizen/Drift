@@ -19,6 +19,7 @@ Item {
     property int batchIndex: 0
     property var batchQueue: []
     property var batchResults: []
+    property var referenceShots: []
     property var referenceAssets: {
         void AssetLibrary.count
         var rows = []
@@ -56,6 +57,56 @@ Item {
         message = qsTr("Analysing raw footage %1 of %2: %3")
             .arg(batchIndex + 1).arg(batchQueue.length).arg(batchQueue[batchIndex].name)
         EditorState.scenes.detectAsset(batchQueue[batchIndex].id)
+    }
+
+    function generateReferenceMatch() {
+        if (referenceShots.length === 0 || batchResults.length === 0) {
+            message = qsTr("Analyse the reference and raw footage first.")
+            return
+        }
+
+        var referenceMeasurements = referenceShots.map(function(row) {
+            return {
+                duration: Number(row.duration) || 0,
+                motion: Number(row.motion) || 0
+            }
+        })
+        var profile = Planner.createReferenceProfile(referenceMeasurements)
+        if (!profile.valid) {
+            message = profile.reason || qsTr("Reference measurements are incomplete.")
+            return
+        }
+
+        var candidates = []
+        for (var i = 0; i < batchResults.length; ++i) {
+            var footage = batchResults[i]
+            for (var j = 0; j < footage.scenes.length; ++j) {
+                var scene = footage.scenes[j]
+                var start = Number(scene.sourceStart)
+                var end = Number(scene.sourceEnd)
+                if (!isFinite(start) || !isFinite(end) || end <= start)
+                    continue
+                candidates.push({
+                    id: footage.assetId + ":" + j,
+                    assetId: footage.assetId,
+                    start: start,
+                    end: end,
+                    duration: Number(scene.duration) || end - start,
+                    motion: Number(scene.motion) || 0
+                })
+            }
+        }
+
+        rankedShots = Planner.rankCandidates(profile, candidates)
+        editPlan = Planner.buildEditDecisionList(rankedShots, {
+            targetSeconds: 20,
+            minShotSeconds: 0.5,
+            maxShotSeconds: 4
+        })
+        message = editPlan.valid
+            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using shot duration and motion only; inspect before editing.")
+                .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
+            : (editPlan.warning || qsTr("No usable raw-footage shots matched the reference measurements."))
     }
 
     function analyzeSelectedClip() {
@@ -114,8 +165,10 @@ Item {
     Connections {
         target: EditorState.scenes
         function onFinished(ok, error) {
-            if (ok && root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId)
-                root.message = qsTr("Reference analysed: %1 shots detected.").arg(EditorState.scenes.referenceList.length)
+            if (ok && root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId) {
+                root.referenceShots = EditorState.scenes.referenceList.slice(0)
+                root.message = qsTr("Reference analysed: %1 shots detected.").arg(root.referenceShots.length)
+            }
             else if (ok && root.batchScanning) {
                 root.batchResults = root.batchResults.concat([{
                     assetId: root.batchQueue[root.batchIndex].id,
@@ -223,6 +276,12 @@ Item {
                 color: Theme.c.androidToolPage.foreground
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSm
+            }
+            Button {
+                width: parent.width
+                text: qsTr("3 · Match raw footage to reference")
+                enabled: !root.batchScanning && root.referenceShots.length > 0 && root.batchResults.length > 0
+                onClicked: root.generateReferenceMatch()
             }
             Button {
                 width: parent.width
