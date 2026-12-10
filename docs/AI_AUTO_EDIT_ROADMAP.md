@@ -1,0 +1,69 @@
+# AI Auto-Edit Development Plan
+
+## Target workflow
+
+Reference video + raw footage -> reference-style profile -> footage analysis -> ranked shot selections -> editable timeline -> export.
+
+This document is the implementation plan for the Android-first fork. It does not claim that the AI auto-edit workflow is implemented.
+
+## Existing 0.9.4 building blocks verified in this branch
+
+- `SceneDetectController` exposes asynchronous scene detection, progress, cached analysis, seeking, splitting a clip at detected scenes, and adding markers.
+- `SourceLabController` exposes per-source ranges, markers, ratings, notes, range replacement, and scene-based auto-splitting.
+- The engine contains audio-analysis modules for frame analysis, onsets, events, alignment, and ducking.
+- The project already has a multi-track timeline, subtitle editing, effects, keyframes, stabilization, and export paths.
+- Whisper transcription assets are optional addons; a fresh build does not bundle the transcription model.
+
+## MVP implementation sequence
+
+### 1. Reference profile (no paid API)
+Extract measurable editing characteristics from a user-selected reference:
+- shot-length distribution and cut frequency;
+- portrait/landscape aspect and framing;
+- luminance/contrast and coarse colour distribution;
+- audio loudness envelope and beat/onset intervals;
+- optional speech/transcript timing when a local transcription model is installed.
+
+The first version must label these as measurable approximations, not claim semantic understanding of story or emotion.
+
+### 2. Raw-footage index
+For each imported video:
+- probe duration, dimensions, frame rate, rotation and audio streams;
+- detect shot boundaries using the existing scene detector;
+- sample representative frames and calculate lightweight visual descriptors;
+- calculate audio onset/loudness descriptors when audio exists;
+- store results in a versioned cache keyed by source identity and analysis settings.
+
+### 3. Shot ranking and edit decision list
+Rank candidate shots against the reference profile using explicit, inspectable scores:
+- shot duration fit;
+- aspect/framing compatibility;
+- visual brightness/colour similarity;
+- audio beat proximity where applicable;
+- avoid duplicate/repeated source intervals and invalid/near-black ranges.
+
+Produce an editable edit decision list (EDL) first. Do not destructively modify source files.
+
+### 4. Timeline assembly
+Create a new sequence or project copy from the EDL, using existing timeline/project APIs. Keep original media and project untouched. Add music and transitions only when the selected assets and supported timeline operations are available.
+
+### 5. Validation
+Add automated tests for:
+- malformed/empty analysis inputs;
+- no valid shots and all-black footage;
+- repeated source intervals;
+- short footage and reference/footage duration mismatch;
+- EDL ordering, bounds and total duration;
+- cancellation, cache invalidation and recovery.
+
+## Constraints
+
+- Android-first; no requirement for Claude Code, a public server, or a paid API.
+- Offline analysis should be the default. Optional cloud models must be opt-in and must not block the offline path.
+- Performance and memory use must be measured on a real Android device before enabling expensive frame sampling by default.
+- Build success alone is not feature verification. Each milestone needs tests and an on-device editing/export check.
+
+## Current status
+
+- Baseline Drift 0.9.4 Android workflow builds successfully on `base-v0.9.4`.
+- This roadmap is documentation only. No reference-profile, shot-ranking, or automatic EDL implementation is included yet.
