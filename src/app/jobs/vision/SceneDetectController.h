@@ -22,6 +22,8 @@ class SceneDetectController : public QObject
     Q_OBJECT
 
     Q_PROPERTY(QVariantList list READ list NOTIFY listChanged)
+    Q_PROPERTY(QVariantList referenceList READ referenceList NOTIFY referenceListChanged)
+    Q_PROPERTY(QString referenceAssetId READ referenceAssetId NOTIFY referenceListChanged)
     Q_PROPERTY(QString clipId READ clipId NOTIFY listChanged)
     // Source file the live analysis describes, so the panel can ask for thumbnails.
     Q_PROPERTY(QString clipPath READ clipPath NOTIFY listChanged)
@@ -34,6 +36,8 @@ public:
     explicit SceneDetectController(AppController *app, QObject *parent = nullptr);
 
     QVariantList list() const { return m_scenes; }
+    QVariantList referenceList() const { return m_referenceScenes; }
+    QString referenceAssetId() const { return m_referenceAssetId; }
     QString clipId() const { return m_sceneClipId; }
     QString clipPath() const { return m_sceneClipPath; }
     int clipRotationCorrection() const { return m_sceneClipRotationCorrection; }
@@ -95,6 +99,7 @@ public:
 
 signals:
     void listChanged();
+    void referenceListChanged();
     void detectingChanged();
     void progressChanged();
     void statusChanged();
@@ -105,6 +110,8 @@ private:
     // Only one clip's analysis is live at a time — the panel shows the
     // selected clip — so this needs no cache of its own beyond the on-disk one.
     QVariantList m_scenes;
+    QVariantList m_referenceScenes;
+    QString m_referenceAssetId;
     QString m_sceneClipId;
     QString m_sceneClipPath;
     int m_sceneClipRotationCorrection = 0;
