@@ -2687,6 +2687,7 @@ qt_add_qml_module(drift
         src/qml/components/android/pages/AndroidSpeedPage.qml
         src/qml/components/android/pages/AndroidFiltersPage.qml
         src/qml/components/android/pages/AndroidAdjustPage.qml
+        src/qml/components/android/pages/AndroidAutoEditPage.qml
         src/qml/components/android/pages/AndroidShapePage.qml
         src/qml/components/android/pages/AndroidTextPage.qml
         src/qml/components/android/pages/AndroidMaskPage.qml
