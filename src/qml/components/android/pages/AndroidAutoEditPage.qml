@@ -15,6 +15,10 @@ Item {
     property string message: qsTr("Choose an imported reference video to analyse its editing structure.")
     readonly property string analyzedReferenceAssetId: EditorState.scenes.referenceAssetId
     property string selectedReferenceAssetId: ""
+    property bool batchScanning: false
+    property int batchIndex: 0
+    property var batchQueue: []
+    property var batchResults: []
     property var referenceAssets: {
         void AssetLibrary.count
         var rows = []
@@ -29,6 +33,30 @@ Item {
     readonly property var scenes: EditorState.scenes.list
     readonly property bool hasScenesForSelection: EditorState.scenes.clipId !== ""
         && EditorState.scenes.clipId === (EditorState.clipAt(trackIndex, clipIndex)?.id || "")
+
+    function startBatchAnalysis() {
+        batchQueue = referenceAssets.filter(function(asset) { return asset.id !== selectedReferenceAssetId })
+        batchResults = []
+        batchIndex = 0
+        if (batchQueue.length === 0) {
+            message = qsTr("Import at least one raw-footage video besides the reference.")
+            return
+        }
+        batchScanning = true
+        scanNextBatchAsset()
+    }
+
+    function scanNextBatchAsset() {
+        if (batchIndex >= batchQueue.length) {
+            batchScanning = false
+            message = qsTr("Raw-footage analysis complete: %1 of %2 videos analysed.")
+                .arg(batchResults.length).arg(batchQueue.length)
+            return
+        }
+        message = qsTr("Analysing raw footage %1 of %2: %3")
+            .arg(batchIndex + 1).arg(batchQueue.length).arg(batchQueue[batchIndex].name)
+        EditorState.scenes.detectAsset(batchQueue[batchIndex].id)
+    }
 
     function analyzeSelectedClip() {
         if (trackIndex < 0 || clipIndex < 0) {
@@ -88,7 +116,15 @@ Item {
         function onFinished(ok, error) {
             if (ok && root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId)
                 root.message = qsTr("Reference analysed: %1 shots detected.").arg(EditorState.scenes.referenceList.length)
-            else if (ok && root.hasScenesForSelection)
+            else if (ok && root.batchScanning) {
+                root.batchResults = root.batchResults.concat([{
+                    assetId: root.batchQueue[root.batchIndex].id,
+                    name: root.batchQueue[root.batchIndex].name,
+                    scenes: EditorState.scenes.referenceList.slice(0)
+                }])
+                root.batchIndex += 1
+                root.scanNextBatchAsset()
+            } else if (ok && root.hasScenesForSelection)
                 root.message = qsTr("Found %1 shots. Generate a rough-cut plan next.").arg(root.scenes.length)
             else if (!ok)
                 root.message = error || qsTr("Shot analysis failed.")
@@ -159,10 +195,28 @@ Item {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: root.referenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.referenceAssetId
+                text: root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId
                     ? qsTr("Reference analysis: %1 detected shots").arg(EditorState.scenes.referenceList.length)
                     : qsTr("No reference analysis loaded yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSm
+            }
+            Button {
+                width: parent.width
+                text: root.batchScanning ? qsTr("Analyzing raw footage…") : qsTr("2 · Analyze all other footage videos")
+                enabled: !EditorState.scenes.detecting && !root.batchScanning
+                    && root.selectedReferenceAssetId !== "" && root.referenceAssets.length > 1
+                onClicked: root.startBatchAnalysis()
+            }
+            Text {
+                visible: root.batchResults.length > 0
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: qsTr("Raw footage analysed: %1 videos · %2 detected shots")
+                    .arg(root.batchResults.length)
+                    .arg(root.batchResults.reduce(function(total, item) { return total + item.scenes.length }, 0))
+                color: Theme.c.androidToolPage.foreground
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSm
             }
