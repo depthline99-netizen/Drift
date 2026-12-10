@@ -1869,6 +1869,7 @@ qt_add_qml_module(drift
         src/qml/CrashReport.qml
         src/qml/LayoutPresets.qml
         src/qml/MediaImport.qml
+        src/qml/AutoEditPlanner.js
         src/qml/Main.qml
         src/qml/AndroidProjectsPage.qml
         src/qml/AndroidShareTargetSheet.qml
