@@ -12,7 +12,18 @@ Item {
     property int clipIndex: -1
     property var rankedShots: []
     property var editPlan: ({})
-    property string message: qsTr("Analyze a selected video clip to find its shots.")
+    property string message: qsTr("Choose an imported reference video to analyse its editing structure.")
+    property string referenceAssetId: ""
+    property var referenceAssets: {
+        void AssetLibrary.count
+        var rows = []
+        for (var i = 0; i < AssetLibrary.count; ++i) {
+            var asset = AssetLibrary.assetAt(i)
+            if (asset.kind === "video")
+                rows.push({ id: asset.id, name: asset.name })
+        }
+        return rows
+    }
 
     readonly property var scenes: EditorState.scenes.list
     readonly property bool hasScenesForSelection: EditorState.scenes.clipId !== ""
@@ -74,7 +85,9 @@ Item {
     Connections {
         target: EditorState.scenes
         function onFinished(ok, error) {
-            if (ok && root.hasScenesForSelection)
+            if (ok && root.referenceAssetId !== "" && EditorState.scenes.clipId === root.referenceAssetId)
+                root.message = qsTr("Reference analysed: %1 shots detected.").arg(root.scenes.length)
+            else if (ok && root.hasScenesForSelection)
                 root.message = qsTr("Found %1 shots. Generate a rough-cut plan next.").arg(root.scenes.length)
             else if (!ok)
                 root.message = error || qsTr("Shot analysis failed.")
@@ -105,14 +118,56 @@ Item {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Offline prototype. Detects shots in the selected clip and previews a simple source-order rough cut.")
+                text: qsTr("Analyse an imported reference video directly from the media bin, then inspect its shot structure. Timeline footage planning remains a separate step.")
+                color: Theme.c.androidToolPage.foregroundMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSm
+            }
+            Text {
+                width: parent.width
+                text: qsTr("REFERENCE VIDEO")
+                color: Theme.c.androidToolPage.foreground
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeXs
+                font.weight: Font.DemiBold
+            }
+            ComboBox {
+                id: referencePicker
+                width: parent.width
+                model: root.referenceAssets
+                textRole: "name"
+                valueRole: "id"
+                onActivated: index => {
+                    root.referenceAssetId = root.referenceAssets[index].id
+                    root.rankedShots = []
+                    root.editPlan = ({})
+                    root.message = qsTr("Reference selected. Analyse it to measure its shot structure.")
+                }
+            }
+            Button {
+                width: parent.width
+                text: EditorState.scenes.detecting ? qsTr("Analyzing…") : qsTr("1 · Analyze reference video")
+                enabled: !EditorState.scenes.detecting && root.referenceAssetId !== ""
+                onClicked: {
+                    root.rankedShots = []
+                    root.editPlan = ({})
+                    root.message = qsTr("Analysing reference video…")
+                    EditorState.scenes.detectAsset(root.referenceAssetId)
+                }
+            }
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: root.referenceAssetId !== "" && EditorState.scenes.clipId === root.referenceAssetId
+                    ? qsTr("Reference analysis: %1 detected shots").arg(root.scenes.length)
+                    : qsTr("No reference analysis loaded yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSm
             }
             Button {
                 width: parent.width
-                text: EditorState.scenes.detecting ? qsTr("Analyzing…") : qsTr("1 · Analyze selected video")
+                text: qsTr("Analyze selected timeline clip")
                 enabled: !EditorState.scenes.detecting && root.trackIndex >= 0 && root.clipIndex >= 0
                 onClicked: root.analyzeSelectedClip()
             }
@@ -202,7 +257,7 @@ Item {
             Text {
                 width: body.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Limitations: no separate reference-video analysis, AI shot matching, colour/brightness analysis, black-frame detection, automatic timeline insertion, or finished-video export yet. This is a source-order preview only.")
+                text: qsTr("Current status: reference shot-boundary analysis is available. Automatic reference-to-footage matching, visual-style measurements, black-frame detection, timeline assembly and final automatic export are not implemented yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
