@@ -268,7 +268,7 @@ Item {
                     root.rankedShots = []
                     root.editPlan = ({})
                     root.message = qsTr("Analysing reference video…")
-                    EditorState.scenes.detectAsset(root.selectedReferenceAssetId)
+                    EditorState.scenes.detectAsset(root.selectedReferenceAssetId, 0, true)
                 }
             }
             Text {
