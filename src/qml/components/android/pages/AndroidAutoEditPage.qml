@@ -411,7 +411,7 @@ Item {
                 width: parent.width
                 text: EditorState.scenes.detecting ? qsTr("Analyzing…") : qsTr("1 · Analyze reference video")
                 enabled: !EditorState.scenes.detecting && !EditorState.scenes.audioAnalyzing
-                    && root.selectedReferenceAssetId !== ""
+                    && !root.batchScanning && root.selectedReferenceAssetId !== ""
                 onClicked: {
                     root.rankedShots = []
                     root.editPlan = ({})
@@ -534,7 +534,7 @@ Item {
                 width: parent.width
                 text: qsTr("Analyze selected timeline clip")
                 enabled: !EditorState.scenes.detecting && !EditorState.scenes.audioAnalyzing
-                    && root.trackIndex >= 0 && root.clipIndex >= 0
+                    && !root.batchScanning && root.trackIndex >= 0 && root.clipIndex >= 0
                 onClicked: root.analyzeSelectedClip()
             }
             Button {
