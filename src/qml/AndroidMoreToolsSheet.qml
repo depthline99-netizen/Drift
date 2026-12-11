@@ -189,7 +189,10 @@ AndroidBottomSheet {
                   icon: Theme.icons.sun },
                 { id: "keyframes", label: qsTr("Keyframe Editor"),
                   detail: qsTr("Animate properties with keyframe lanes and curves"),
-                  icon: Theme.icons.slidersHorizontal }
+                  icon: Theme.icons.slidersHorizontal },
+                { id: "tracking", label: qsTr("Motion Tracking"),
+                  detail: qsTr("Track points and attach clips to moving objects"),
+                  icon: Theme.icons.target }
             ]
         },
         {
@@ -385,6 +388,10 @@ AndroidBottomSheet {
         case "keyframes":
             if (ShellBridge.main.editorPage)
                 ShellBridge.main.editorPage.openTool("keyframes");
+            break;
+        case "tracking":
+            if (ShellBridge.main.editorPage)
+                ShellBridge.main.editorPage.openTool("tracking");
             break;
         case "selectMultiple":
             root.panel.multiSelectActive = true
