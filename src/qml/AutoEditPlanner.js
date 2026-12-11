@@ -4,6 +4,10 @@
 // this module does not decode media or claim semantic understanding.
 
 function finite(value, fallback) {
+    // Null and empty values mean "not measured", not a real numeric zero.
+    if (value === null || value === undefined
+            || (typeof value === "string" && value.trim() === ""))
+        return fallback;
     var n = Number(value);
     return isFinite(n) ? n : fallback;
 }
@@ -40,7 +44,7 @@ function featureValues(shots, key, minValue) {
     return result;
 }
 
-// referenceShots: [{duration, brightness, contrast, aspectRatio, motion, beatTimes?}]
+// referenceShots: [{duration, brightness, contrast, motion, labels?}]
 function createReferenceProfile(referenceShots) {
     var shots = referenceShots || [];
     var durations = featureValues(shots, "duration", 0.05);
@@ -98,12 +102,10 @@ function similarity(a, b, tolerance) {
 }
 
 // Candidate fields: {assetId, start, end, duration, brightness, contrast,
-// aspectRatio, motion, blackRatio, blackFrameRatio, rating, id}. Scores are inspectable 0..100.
+// motion, blackRatio, blackFrameRatio, rating, labels, id}. Scores are inspectable 0..100.
 function rankCandidates(profile, candidates, options) {
     if (!profile || !profile.valid)
         return [];
-    var opts = options || {};
-    
     var ranked = [];
     var input = candidates || [];
 
@@ -112,7 +114,7 @@ function rankCandidates(profile, candidates, options) {
         var start = finite(shot.start, NaN);
         var end = finite(shot.end, NaN);
         var duration = finite(shot.duration, end - start);
-        var blackFrameValue = Number(shot.blackFrameRatio);
+        var blackFrameValue = finite(shot.blackFrameRatio, NaN);
         var blackMeasured = isFinite(blackFrameValue);
         var blackFrameRatio = blackMeasured ? clamp(blackFrameValue, 0, 1) : 0;
         // Exclude only footage whose sampled frames are overwhelmingly full-frame black.
@@ -129,8 +131,6 @@ function rankCandidates(profile, candidates, options) {
                                          profile.brightness, 0.65);
         var contrastScore = similarity(finite(shot.contrast, profile.contrast),
                                        profile.contrast, 0.75);
-        var aspectScore = similarity(finite(shot.aspectRatio, profile.aspectRatio),
-                                     profile.aspectRatio, Math.max(0.4, profile.aspectRatio));
         var motionScore = similarity(finite(shot.motion, profile.motion),
                                      profile.motion, Math.max(0.5, profile.motion));
         // No manual rating is supplied by the current Android scanner. Keep that component neutral
