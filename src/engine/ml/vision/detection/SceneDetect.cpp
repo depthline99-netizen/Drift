@@ -334,7 +334,7 @@ QList<Scene> scenesFromCuts(const QList<int> &cutIndices, double sampleIntervalU
 
 namespace {
 
-constexpr int kCacheSchema = 1;
+constexpr int kCacheSchema = 2;
 
 // Everything that would change the result, folded into one digest. The file's mtime and
 // size are in here too, so replacing the media on disk invalidates the entry rather than
@@ -579,6 +579,9 @@ bool loadCachedAnalysis(const SceneDetectRequest &request, SceneAnalysis *out)
         scene.sourceOut = TimeUs(o.value(QStringLiteral("out")).toDouble());
         scene.thumbnailUs = TimeUs(o.value(QStringLiteral("thumb")).toDouble());
         scene.motion = o.value(QStringLiteral("motion")).toDouble();
+        scene.brightness = o.value(QStringLiteral("brightness")).toDouble();
+        scene.contrast = o.value(QStringLiteral("contrast")).toDouble();
+        scene.blackRatio = o.value(QStringLiteral("blackRatio")).toDouble();
         scene.loudness = o.value(QStringLiteral("loudness")).toDouble();
         scene.objects = o.value(QStringLiteral("objects")).toDouble();
         scene.score = o.value(QStringLiteral("score")).toDouble();
@@ -618,6 +621,9 @@ void storeCachedAnalysis(const SceneDetectRequest &request, const SceneAnalysis 
             {QStringLiteral("out"), double(scene.sourceOut)},
             {QStringLiteral("thumb"), double(scene.thumbnailUs)},
             {QStringLiteral("motion"), scene.motion},
+            {QStringLiteral("brightness"), scene.brightness},
+            {QStringLiteral("contrast"), scene.contrast},
+            {QStringLiteral("blackRatio"), scene.blackRatio},
             {QStringLiteral("loudness"), scene.loudness},
             {QStringLiteral("objects"), scene.objects},
             {QStringLiteral("score"), scene.score},
@@ -696,8 +702,14 @@ SceneAnalysis detectScenes(const SceneDetectRequest &request, const SceneProgres
 
     QList<double> diffs;
     QList<double> motion;
+    QList<double> brightness;
+    QList<double> contrast;
+    QList<double> blackRatio;
     diffs.reserve(sampleCount);
     motion.reserve(sampleCount);
+    brightness.reserve(sampleCount);
+    contrast.reserve(sampleCount);
+    blackRatio.reserve(sampleCount);
 
     HsvFrame previous;
     HsvFrame current;
@@ -712,6 +724,28 @@ SceneAnalysis detectScenes(const SceneDetectRequest &request, const SceneProgres
             return fail(QObject::tr("Could not decode frame %1").arg(i + 1));
 
         toHsv(frame, &current);
+
+        // Reuse the HSV decode already needed for cut detection. Scene-level values
+        // are averaged over the same source-time grid.
+        const int pixelCount = current.pixelCount();
+        double valueTotal = 0.0;
+        double valueSquaredTotal = 0.0;
+        int nearBlackPixels = 0;
+        for (int pixel = 0; pixel < pixelCount; ++pixel) {
+            const int value = current.hsv.at(qsizetype(pixel) * 3 + 2);
+            valueTotal += value;
+            valueSquaredTotal += double(value) * value;
+            if (value <= 12)
+                ++nearBlackPixels;
+        }
+        const double meanValue = pixelCount > 0 ? valueTotal / pixelCount / 255.0 : 0.0;
+        const double variance = pixelCount > 0
+            ? std::max(0.0, valueSquaredTotal / pixelCount
+                                 - (valueTotal / pixelCount) * (valueTotal / pixelCount))
+            : 0.0;
+        brightness.append(meanValue);
+        contrast.append(std::sqrt(variance) / 255.0);
+        blackRatio.append(pixelCount > 0 ? double(nearBlackPixels) / pixelCount : 0.0);
 
         if (havePrevious) {
             const FrameDelta delta = compareFrames(previous, current);
@@ -775,6 +809,30 @@ SceneAnalysis detectScenes(const SceneDetectRequest &request, const SceneProgres
     const QList<double> rankedMotion = normaliseByPercentileRange(perSceneMotion);
     for (int i = 0; i < analysis.scenes.size() && i < rankedMotion.size(); ++i)
         analysis.scenes[i].motion = rankedMotion.at(i);
+
+    // These are absolute measurements, not rankings, so their 0..1 meaning
+    // remains stable when comparing scenes from different source clips.
+    for (int sceneIndex = 0; sceneIndex < analysis.scenes.size(); ++sceneIndex) {
+        const Scene &scene = analysis.scenes.at(sceneIndex);
+        const int from = std::max(0, int(double(scene.sourceIn - request.sourceIn) / intervalUs));
+        const int to = std::min(sampleCount,
+                                int(std::ceil(double(scene.sourceOut - request.sourceIn) / intervalUs)));
+        double brightnessTotal = 0.0;
+        double contrastTotal = 0.0;
+        double blackTotal = 0.0;
+        int counted = 0;
+        for (int sample = from; sample < to; ++sample) {
+            brightnessTotal += brightness.at(sample);
+            contrastTotal += contrast.at(sample);
+            blackTotal += blackRatio.at(sample);
+            ++counted;
+        }
+        if (counted > 0) {
+            analysis.scenes[sceneIndex].brightness = brightnessTotal / counted;
+            analysis.scenes[sceneIndex].contrast = contrastTotal / counted;
+            analysis.scenes[sceneIndex].blackRatio = blackTotal / counted;
+        }
+    }
 
     if (request.options.analyzeAudio && hasAudio)
         applyLoudness(request, &analysis, progress);
