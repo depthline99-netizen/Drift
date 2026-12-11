@@ -394,6 +394,7 @@ Item {
                 textRole: "name"
                 valueRole: "id"
                 enabled: !root.batchScanning && !EditorState.scenes.audioAnalyzing
+                    && !EditorState.scenes.detecting
                 onActivated: index => {
                     root.selectedReferenceAssetId = root.referenceAssets[index].id
                     root.referenceShots = []
