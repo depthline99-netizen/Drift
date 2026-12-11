@@ -46,6 +46,7 @@ struct Scene
     double brightness = 0.0; // 0..1, mean HSV value across sampled frames
     double contrast = 0.0;   // 0..1, mean per-frame value-channel standard deviation
     double blackRatio = 0.0; // 0..1, fraction of sampled pixels at or below near-black threshold
+    double blackFrameRatio = 0.0; // 0..1, fraction of sampled frames that are almost entirely black
     double loudness = 0.0; // 0..1, squashed rolling-median z-score of the audio
     double objects = 0.0;  // 0..1, from the optional object pass; 0 when it did not run
     double score = 0.0;    // weighted combination of the three above
