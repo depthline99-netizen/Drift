@@ -54,6 +54,7 @@ function createReferenceProfile(referenceShots, referenceOnsets) {
     return {
         valid: true,
         shotCount: durations.length,
+        shotDurations: durations.slice().sort(function(a, b) { return a - b; }),
         medianShotSeconds: median(durations, 2.5),
         meanShotSeconds: mean(durations, 2.5),
         brightness: mean(featureValues(shots, "brightness"), 0.5),
@@ -99,6 +100,23 @@ function medianOnsetInterval(onsets) {
     return median(intervals, NaN);
 }
 
+function durationDistributionSimilarity(duration, profile) {
+    var referenceDurations = profile && profile.shotDurations
+        ? profile.shotDurations : [];
+    if (!referenceDurations.length)
+        return similarity(duration, finite(profile && profile.medianShotSeconds, NaN),
+                          Math.max(0.75, finite(profile && profile.medianShotSeconds, 2.5)));
+    var best = 0;
+    for (var i = 0; i < referenceDurations.length; ++i) {
+        var referenceDuration = finite(referenceDurations[i], NaN);
+        if (!isFinite(referenceDuration) || referenceDuration <= 0)
+            continue;
+        best = Math.max(best, similarity(duration, referenceDuration,
+                                         Math.max(0.75, referenceDuration)));
+    }
+    return best;
+}
+
 function objectLabelSimilarity(referenceLabels, candidateLabels) {
     var reference = referenceLabels || [];
     var candidate = (candidateLabels || []).map(function(v) { return String(v).toLowerCase(); });
@@ -139,8 +157,9 @@ function rankCandidates(profile, candidates, options) {
                 || start < 0 || end <= start || duration <= 0)
             continue;
 
-        var durationScore = similarity(duration, profile.medianShotSeconds,
-                                       Math.max(0.75, profile.medianShotSeconds));
+        // Match against the reference's full shot-length distribution, not only its median.
+        // This preserves both short-cut and long-hold patterns from mixed-rhythm references.
+        var durationScore = durationDistributionSimilarity(duration, profile);
         var brightnessScore = similarity(finite(shot.brightness, profile.brightness),
                                          profile.brightness, 0.65);
         var contrastScore = similarity(finite(shot.contrast, profile.contrast),
