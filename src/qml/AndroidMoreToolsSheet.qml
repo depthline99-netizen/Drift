@@ -265,6 +265,8 @@ AndroidBottomSheet {
         case "autoEdit":
         case "stabilize":
             return root.hasSelection && root.clipInfo.kind === "video"
+        case "keyframes":
+            return root.hasSelection
         case "selectMultiple":
             return root.hasSelection && !!root.panel && root.panel.multiSelectActive === false
         case "cut":
