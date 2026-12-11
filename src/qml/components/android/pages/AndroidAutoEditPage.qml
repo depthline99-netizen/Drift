@@ -106,8 +106,9 @@ Item {
         if (audioBatchIndex >= batchQueue.length) {
             batchAudioScanning = false
             batchScanning = false
-            message = qsTr("Footage analysis complete: %1 videos scanned; audio rhythm measured for %2; %3 audio analyses failed.")
-                .arg(batchResults.length).arg(batchAudioResults.length).arg(batchAudioFailedCount)
+            message = qsTr("Footage analysis complete: %1 videos scanned; %2 video scans failed; audio rhythm measured for %3; %4 audio analyses failed.")
+                .arg(batchResults.length).arg(batchFailedCount)
+                .arg(batchAudioResults.length).arg(batchAudioFailedCount)
             return
         }
         message = qsTr("Analysing footage audio %1 of %2: %3")
