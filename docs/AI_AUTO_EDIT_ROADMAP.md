@@ -104,3 +104,5 @@ Drift 0.9.4 already contains a multi-track timeline and existing keyframe, stabi
 
 
 - Persistent audio-analysis cache: `SceneDetectController.analyzeAssetAudio()` now checks a versioned, source-fingerprinted cache before decoding. Successful offline analyses are atomically saved; subsequent sessions can reuse onset/beat/BPM results without decoding the same media again. The cache stores analysis metadata only, is bounded to 128 entries, and invalidates automatically when the source file metadata or duration changes. Cache reuse and Android storage behavior still need final build/device validation.
+
+- Reference cut-rhythm matching: the AI planner retains the measured reference shot-duration distribution and scores each candidate against its closest reference shot length. This avoids reducing mixed pacing (short cuts plus longer holds) to one median duration. It remains a measured duration-pattern match, not a full frame-accurate recreation of the reference edit.
