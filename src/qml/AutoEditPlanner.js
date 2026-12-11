@@ -54,7 +54,6 @@ function createReferenceProfile(referenceShots) {
         meanShotSeconds: mean(durations, 2.5),
         brightness: mean(featureValues(shots, "brightness"), 0.5),
         contrast: mean(featureValues(shots, "contrast"), 0.5),
-        aspectRatio: mean(featureValues(shots, "aspectRatio", 0.1), 1.0),
         motion: mean(featureValues(shots, "motion"), 0.0)
     };
 }
@@ -106,11 +105,10 @@ function rankCandidates(profile, candidates, options) {
         var blackScore = blackMeasured ? 1 - blackFrameRatio : 0.5;
 
         var score = 100 * (
-            durationScore * 0.28
-            + brightnessScore * 0.13
-            + contrastScore * 0.08
-            + aspectScore * 0.16
-            + motionScore * 0.12
+            durationScore * 0.34
+            + brightnessScore * 0.17
+            + contrastScore * 0.12
+            + motionScore * 0.14
             + qualityScore * 0.08
             + blackScore * 0.15
         );
@@ -125,7 +123,6 @@ function rankCandidates(profile, candidates, options) {
                 duration: durationScore,
                 brightness: brightnessScore,
                 contrast: contrastScore,
-                aspect: aspectScore,
                 motion: motionScore,
                 quality: qualityScore,
                 blackFrameSafety: blackScore
