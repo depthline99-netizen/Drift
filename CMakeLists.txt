@@ -2687,6 +2687,7 @@ qt_add_qml_module(drift
         src/qml/components/android/pages/AndroidMixerPage.qml
         src/qml/components/android/pages/AndroidColorGradePage.qml
         src/qml/components/android/pages/AndroidKeyframesPage.qml
+        src/qml/components/android/pages/AndroidTrackingPage.qml
         src/qml/components/android/pages/AndroidSpeedPage.qml
         src/qml/components/android/pages/AndroidFiltersPage.qml
         src/qml/components/android/pages/AndroidAdjustPage.qml
