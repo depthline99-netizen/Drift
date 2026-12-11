@@ -4,11 +4,131 @@
 #include "app/mcp/McpDetail.h"
 #include "engine/audio/analysis/AudioAssetAnalysis.h"
 
+#include "core/base/CacheRoot.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+#include <cmath>
+
 #include <QPointer>
 #include <QSettings>
 #include <QtConcurrent>
 
 using drift::mcpdetail::sceneRowsFromAnalysis;
+
+namespace {
+
+constexpr int kAudioCacheSchema = 1;
+constexpr int kMaximumAudioCacheEntries = 128;
+
+QString audioCachePath(const QString &mediaPath, drift::TimeUs duration)
+{
+    const QFileInfo info(mediaPath);
+    if (!info.exists() || !info.isFile() || !info.isReadable())
+        return {};
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(info.absoluteFilePath().toUtf8());
+    hash.addData(QByteArray::number(info.size()));
+    hash.addData(QByteArray::number(info.lastModified().toMSecsSinceEpoch()));
+    hash.addData(QByteArray::number(duration));
+    hash.addData(QByteArray::number(kAudioCacheSchema));
+    const QString directory = QDir(drift::cacheRoot()).filePath(QStringLiteral("audio-analysis"));
+    return QDir(directory).filePath(QString::fromLatin1(hash.result().toHex()) + QStringLiteral(".json"));
+}
+
+bool loadAudioCache(const QString &cachePath, ::AudioBeatAnalysis *analysis)
+{
+    if (cachePath.isEmpty() || !analysis)
+        return false;
+    QFile file(cachePath);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject())
+        return false;
+    const QJsonObject root = document.object();
+    if (root.value(QStringLiteral("schema")).toInt(-1) != kAudioCacheSchema)
+        return false;
+    ::AudioBeatAnalysis cached;
+    const QJsonArray onsetArray = root.value(QStringLiteral("onsets")).toArray();
+    const QJsonArray beatArray = root.value(QStringLiteral("beats")).toArray();
+    for (const QJsonValue &value : onsetArray) {
+        if (!value.isObject())
+            return false;
+        const QJsonObject item = value.toObject();
+        const double seconds = item.value(QStringLiteral("seconds")).toDouble(-1.0);
+        const double strength = item.value(QStringLiteral("strength")).toDouble(-1.0);
+        if (!std::isfinite(seconds) || seconds < 0.0 || !std::isfinite(strength)
+            || strength < 0.0 || strength > 1.0)
+            return false;
+        cached.onsets.append({seconds, float(strength)});
+    }
+    for (const QJsonValue &value : beatArray) {
+        const double beat = value.toDouble(-1.0);
+        if (!std::isfinite(beat) || beat < 0.0)
+            return false;
+        cached.beats.append(beat);
+    }
+    cached.bpm = root.value(QStringLiteral("bpm")).toDouble(0.0);
+    cached.confidence = root.value(QStringLiteral("confidence")).toDouble(0.0);
+    if (!std::isfinite(cached.bpm) || cached.bpm < 0.0
+        || !std::isfinite(cached.confidence) || cached.confidence < 0.0
+        || cached.confidence > 1.0)
+        return false;
+    cached.beatsPerBar = root.value(QStringLiteral("beatsPerBar")).toInt(4);
+    cached.firstDownbeat = root.value(QStringLiteral("firstDownbeat")).toInt(0);
+    *analysis = std::move(cached);
+    file.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
+    return true;
+}
+
+void saveAudioCache(const QString &cachePath, const ::AudioBeatAnalysis &analysis)
+{
+    if (cachePath.isEmpty())
+        return;
+    QJsonArray onsets;
+    for (const ::AudioOnset &onset : analysis.onsets)
+        onsets.append(QJsonObject{{QStringLiteral("seconds"), onset.seconds},
+                                  {QStringLiteral("strength"), double(onset.strength)}});
+    QJsonArray beats;
+    for (double beat : analysis.beats)
+        beats.append(beat);
+    const QJsonObject root{
+        {QStringLiteral("schema"), kAudioCacheSchema},
+        {QStringLiteral("onsets"), onsets},
+        {QStringLiteral("beats"), beats},
+        {QStringLiteral("bpm"), analysis.bpm},
+        {QStringLiteral("confidence"), analysis.confidence},
+        {QStringLiteral("beatsPerBar"), analysis.beatsPerBar},
+        {QStringLiteral("firstDownbeat"), analysis.firstDownbeat}
+    };
+    const QFileInfo info(cachePath);
+    if (!QDir().mkpath(info.absolutePath()))
+        return;
+    QSaveFile file(cachePath);
+    if (!file.open(QIODevice::WriteOnly))
+        return;
+    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+    if (!file.commit())
+        return;
+
+    // Keep this analysis cache bounded on phones with limited free storage.
+    QDir directory(info.absolutePath());
+    const QFileInfoList entries = directory.entryInfoList(
+        {QStringLiteral("*.json")}, QDir::Files, QDir::Time | QDir::Reversed);
+    for (int i = 0; i < entries.size() - kMaximumAudioCacheEntries; ++i)
+        QFile::remove(entries.at(i).absoluteFilePath());
+}
+
+} // namespace
+
 
 SceneDetectController::SceneDetectController(AppController *app, QObject *parent)
     : QObject(parent)
@@ -126,19 +246,32 @@ void SceneDetectController::analyzeAssetAudio(const QString &assetId)
     (void)QtConcurrent::run([self, assetId, path, duration, cancel, generation]() {
         ::AudioBeatAnalysis analysis;
         QString error;
-        const bool ok = drift::AudioAssetAnalysis::analyzeFile(
-            path, duration, cancel.data(),
-            [self, generation, cancel](double fraction) {
-                if (!self || cancel->loadRelaxed() != 0)
-                    return false;
-                QMetaObject::invokeMethod(self, [self, generation, fraction]() {
-                    if (self && generation == self->m_audioGeneration) {
-                        self->m_audioProgress = fraction;
-                        emit self->audioAnalysisProgressChanged();
-                    }
-                }, Qt::QueuedConnection);
-                return cancel->loadRelaxed() == 0;
-            }, &analysis, &error);
+        const QString cachePath = audioCachePath(path, duration);
+        bool ok = loadAudioCache(cachePath, &analysis);
+        if (!ok && cancel->loadRelaxed() == 0) {
+            ok = drift::AudioAssetAnalysis::analyzeFile(
+                path, duration, cancel.data(),
+                [self, generation, cancel](double fraction) {
+                    if (!self || cancel->loadRelaxed() != 0)
+                        return false;
+                    QMetaObject::invokeMethod(self, [self, generation, fraction]() {
+                        if (self && generation == self->m_audioGeneration) {
+                            self->m_audioProgress = fraction;
+                            emit self->audioAnalysisProgressChanged();
+                        }
+                    }, Qt::QueuedConnection);
+                    return cancel->loadRelaxed() == 0;
+                }, &analysis, &error);
+            if (ok && cancel->loadRelaxed() == 0)
+                saveAudioCache(cachePath, analysis);
+        } else if (ok) {
+            error = QStringLiteral("Loaded saved audio analysis");
+        }
+        if (cancel->loadRelaxed() != 0) {
+            ok = false;
+            error = QStringLiteral("Audio analysis cancelled.");
+        }
+
         QVariantList onsets;
         QVariantList beats;
         if (ok) {
