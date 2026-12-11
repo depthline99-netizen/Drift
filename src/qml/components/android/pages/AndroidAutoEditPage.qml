@@ -68,7 +68,9 @@ Item {
         var referenceMeasurements = referenceShots.map(function(row) {
             return {
                 duration: Number(row.duration) || 0,
-                motion: Number(row.motion) || 0
+                motion: Number(row.motion) || 0,
+                brightness: Number(row.brightness),
+                contrast: Number(row.contrast)
             }
         })
         var profile = Planner.createReferenceProfile(referenceMeasurements)
@@ -92,7 +94,10 @@ Item {
                     start: start,
                     end: end,
                     duration: Number(scene.duration) || end - start,
-                    motion: Number(scene.motion) || 0
+                    motion: Number(scene.motion) || 0,
+                    brightness: Number(scene.brightness),
+                    contrast: Number(scene.contrast),
+                    blackRatio: Number(scene.blackRatio)
                 })
             }
         }
@@ -104,7 +109,7 @@ Item {
             maxShotSeconds: 4
         })
         message = editPlan.valid
-            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using shot duration and motion only; inspect before editing.")
+            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using measured duration, motion, brightness, contrast and near-black ratio; inspect before editing.")
                 .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
             : (editPlan.warning || qsTr("No usable raw-footage shots matched the reference measurements."))
     }
@@ -126,9 +131,8 @@ Item {
             return
         }
 
-        // Drift's detector currently provides shot duration, motion, loudness and
-        // detector confidence. This MVP only scores the measured duration/motion;
-        // it does not invent brightness, colour, semantic or black-frame measurements.
+        // Scene detection supplies measured brightness, contrast and near-black ratio
+        // alongside duration and motion. These are visual statistics, not semantic labels.
         var candidates = []
         var assetId = EditorState.scenes.clipId
         for (var i = 0; i < scenes.length; ++i) {
@@ -144,7 +148,10 @@ Item {
                 start: start,
                 end: end,
                 duration: duration,
-                motion: Number(row.motion) || 0
+                motion: Number(row.motion) || 0,
+                brightness: Number(row.brightness),
+                contrast: Number(row.contrast),
+                blackRatio: Number(row.blackRatio)
             })
         }
 
@@ -389,7 +396,7 @@ Item {
             Text {
                 width: body.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Current status: reference-to-footage rough-cut matching uses shot duration and motion only, and can add trimmed clips to a new timeline track. Perceptual visual-style matching, brightness/contrast analysis, black-frame detection and final automatic export are not implemented yet.")
+                text: qsTr("Current status: reference-to-footage rough-cut matching now uses measured shot duration, motion, brightness, contrast and near-black pixel ratio, and can add trimmed clips to a new timeline track. Semantic visual-style matching, full-frame black-frame detection and final automatic export are not implemented yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
