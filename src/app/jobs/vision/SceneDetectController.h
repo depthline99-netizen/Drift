@@ -53,7 +53,8 @@ public:
                             double minSceneSeconds = 0.0);
     // Analyses a video directly from the media bin, without placing it on the timeline.
     // On success clipId carries the asset id so callers can distinguish this source scan.
-    Q_INVOKABLE void detectAsset(const QString &assetId, double minSceneSeconds = 0.0);
+    Q_INVOKABLE void detectAsset(const QString &assetId, double minSceneSeconds = 0.0,
+                                 bool withObjects = false);
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void clear();
     // Move the playhead to a detected scene. Scenes are in source time; this maps back
@@ -87,7 +88,8 @@ public:
                       const QSharedPointer<QAtomicInt> &cancel,
                       const std::function<void(double, const QString &)> &progress,
                       const std::function<void(bool ok, const drift::SceneAnalysis &analysis,
-                                               const QString &error)> &done);
+                                               const QString &error)> &done,
+                      bool withObjects = false);
 
     // The one place a scan request is built, so the GUI and MCP paths cannot disagree about
     // the settings — and therefore about the cache key derived from them.
