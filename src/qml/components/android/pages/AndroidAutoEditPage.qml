@@ -448,7 +448,7 @@ Item {
             }
             Button {
                 width: parent.width
-                visible: EditorState.scenes.audioAnalyzing
+                visible: EditorState.scenes.audioAnalyzing && !root.batchScanning
                 text: qsTr("Cancel audio analysis")
                 onClicked: EditorState.scenes.cancel()
             }
@@ -472,10 +472,20 @@ Item {
             }
             Button {
                 width: parent.width
-                text: root.batchScanning ? qsTr("Analyzing raw footage…") : qsTr("2 · Analyze all other footage videos")
+                text: root.batchScanning ? qsTr("Analyzing footage and audio…") : qsTr("2 · Analyze all other footage videos and audio")
                 enabled: !EditorState.scenes.detecting && !root.batchScanning
                     && root.selectedReferenceAssetId !== "" && root.referenceAssets.length > 1
                 onClicked: root.startBatchAnalysis()
+            }
+            Text {
+                visible: root.batchAudioScanning
+                width: parent.width
+                text: qsTr("Raw-footage audio progress: %1 of %2 · %3%")
+                    .arg(root.audioBatchIndex + 1).arg(root.batchQueue.length)
+                    .arg(Math.round(EditorState.scenes.audioProgress * 100))
+                color: Theme.c.androidToolPage.foregroundMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeXs
             }
             Button {
                 width: parent.width
