@@ -184,6 +184,9 @@ AndroidBottomSheet {
         {
             title: qsTr("Audio"),
             rows: [
+                { id: "mixer", label: qsTr("Audio Mixer"),
+                  detail: qsTr("Mix tracks, duck music and normalize loudness"),
+                  icon: Theme.icons.slidersHorizontal },
                 { id: "separateAudio", label: qsTr("Separate audio"),
                   detail: qsTr("Separate audio from video"),
                   icon: Theme.icons.audioLines }
@@ -359,6 +362,10 @@ AndroidBottomSheet {
         case "autoEdit":
             if (ShellBridge.main.editorPage)
                 ShellBridge.main.editorPage.openTool("autoEdit");
+            break;
+        case "mixer":
+            if (ShellBridge.main.editorPage)
+                ShellBridge.main.editorPage.openTool("mixer");
             break;
         case "selectMultiple":
             root.panel.multiSelectActive = true
