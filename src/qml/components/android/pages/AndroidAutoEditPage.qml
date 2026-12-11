@@ -599,12 +599,14 @@ Item {
                     Text {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("%1. Source %2 · %3–%4s · reference cut %5s · match %6/100%7")
+                        text: qsTr("%1. Source %2 · %3–%4s · %5 · match %6/100%7")
                             .arg(modelData.order + 1)
                             .arg(modelData.assetId)
                             .arg(modelData.sourceIn.toFixed(2))
                             .arg(modelData.sourceOut.toFixed(2))
-                            .arg(Number(modelData.referenceDuration || modelData.duration).toFixed(2))
+                            .arg(modelData.referenceDuration > 0
+                                ? qsTr("reference target %1s").arg(modelData.referenceDuration.toFixed(2))
+                                : qsTr("cut %1s").arg(modelData.duration.toFixed(2)))
                             .arg(Number(modelData.matchScore || 0).toFixed(1))
                             .arg(modelData.beatAligned ? qsTr(" · beat-aligned") : "")
                         color: Theme.c.androidToolPage.foregroundMuted
