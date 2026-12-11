@@ -183,6 +183,8 @@ function rankCandidates(profile, candidates, options) {
         var shot = input[i];
         if (!shot || typeof shot !== "object")
             continue;
+        var assetId = shot.assetId === null || shot.assetId === undefined
+            ? "" : String(shot.assetId).trim();
         var start = finite(shot.start, NaN);
         var end = finite(shot.end, NaN);
         var duration = finite(shot.duration, end - start);
@@ -193,8 +195,7 @@ function rankCandidates(profile, candidates, options) {
         // A high pixel-level blackRatio alone is not enough: intentionally dark scenes remain eligible.
         if (blackMeasured && blackFrameRatio >= 0.8)
             continue;
-        if (!shot.assetId || String(shot.assetId).trim() === ""
-                || !isFinite(start) || !isFinite(end)
+        if (!assetId || !isFinite(start) || !isFinite(end)
                 || start < 0 || end <= start || duration <= 0)
             continue;
 
@@ -239,8 +240,8 @@ function rankCandidates(profile, candidates, options) {
         // detected onsets to measure a median onset interval.
         var score = 100 * (audioMeasured ? visualScore * 0.9 + audioScore * 0.1 : visualScore);
         ranked.push({
-            id: shot.id || (String(shot.assetId) + ":" + start.toFixed(3)),
-            assetId: shot.assetId,
+            id: shot.id || (assetId + ":" + start.toFixed(3)),
+            assetId: assetId,
             start: start,
             end: end,
             duration: duration,
