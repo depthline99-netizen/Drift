@@ -113,6 +113,6 @@ Drift 0.9.4 already contains a multi-track timeline and existing keyframe, stabi
 
 ## Final validation and Android delivery
 
-- The repository's **Tests** workflow now supports manual dispatch as well as its existing push and pull-request triggers. For the one final validation pass, select branch `base-v0.9.4` in GitHub Actions → **Tests** → **Run workflow**. This runs the workflow's configured platform test jobs; it does not modify `main`.
+- The repository's **Tests** workflow now supports manual dispatch as well as its existing push and pull-request triggers. For the one final validation pass, select branch `base-v0.9.4` in GitHub Actions → **Tests** → **Run workflow**. On this manual run, Linux first checks that Qt `lupdate` supports QML, refreshes `i18n/*.ts`, and commits catalog changes to this branch (with CI-skip marker) before testing; Windows then checks out the refreshed branch and runs its test suite. The manual run does not modify `main`.
 - After the validation run succeeds, use GitHub Actions → **Build** → **Run workflow** and set `platforms` to `android`. The package workflow produces ABI-specific APK artifacts; use `android-apk-arm64-v8a` for an ARM64 Android phone.
 - A successful workflow only proves the checks and packaging completed. The delivered APK still needs installation and real-device checks of media import, reference/raw-footage analysis, rough-cut insertion, native editing tools, project recovery and export.
