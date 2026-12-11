@@ -195,7 +195,7 @@ AndroidBottomSheet {
                   icon: Theme.icons.slidersHorizontal },
                 { id: "stabilize", label: qsTr("Stabilize"),
                   detail: qsTr("Reduce camera shake or animate stabilization"),
-                  icon: Theme.icons.activity }
+                  icon: Theme.icons.slidersHorizontal }
             ]
         },
         {
