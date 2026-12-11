@@ -44,7 +44,7 @@ QString audioCachePath(const QString &mediaPath, drift::TimeUs duration)
     return QDir(directory).filePath(QString::fromLatin1(hash.result().toHex()) + QStringLiteral(".json"));
 }
 
-bool loadAudioCache(const QString &cachePath, ::AudioBeatAnalysis *analysis)
+bool loadAudioCache(const QString &cachePath, double durationSeconds, ::AudioBeatAnalysis *analysis)
 {
     if (cachePath.isEmpty() || !analysis)
         return false;
@@ -61,21 +61,27 @@ bool loadAudioCache(const QString &cachePath, ::AudioBeatAnalysis *analysis)
     ::AudioBeatAnalysis cached;
     const QJsonArray onsetArray = root.value(QStringLiteral("onsets")).toArray();
     const QJsonArray beatArray = root.value(QStringLiteral("beats")).toArray();
+    double previousOnset = -1.0;
     for (const QJsonValue &value : onsetArray) {
         if (!value.isObject())
             return false;
         const QJsonObject item = value.toObject();
         const double seconds = item.value(QStringLiteral("seconds")).toDouble(-1.0);
         const double strength = item.value(QStringLiteral("strength")).toDouble(-1.0);
-        if (!std::isfinite(seconds) || seconds < 0.0 || !std::isfinite(strength)
+        if (!std::isfinite(seconds) || seconds < previousOnset || seconds < 0.0
+            || seconds > durationSeconds + 1.0 || !std::isfinite(strength)
             || strength < 0.0 || strength > 1.0)
             return false;
+        previousOnset = seconds;
         cached.onsets.append({seconds, float(strength)});
     }
+    double previousBeat = -1.0;
     for (const QJsonValue &value : beatArray) {
         const double beat = value.toDouble(-1.0);
-        if (!std::isfinite(beat) || beat < 0.0)
+        if (!std::isfinite(beat) || beat < previousBeat || beat < 0.0
+            || beat > durationSeconds + 1.0)
             return false;
+        previousBeat = beat;
         cached.beats.append(beat);
     }
     cached.bpm = root.value(QStringLiteral("bpm")).toDouble(0.0);
@@ -257,7 +263,7 @@ void SceneDetectController::analyzeAssetAudio(const QString &assetId)
         ::AudioBeatAnalysis analysis;
         QString error;
         const QString cachePath = audioCachePath(path, duration);
-        bool ok = loadAudioCache(cachePath, &analysis);
+        bool ok = loadAudioCache(cachePath, double(duration) / drift::kUsPerSecond, &analysis);
         if (!ok && cancel->loadRelaxed() == 0) {
             ok = drift::AudioAssetAnalysis::analyzeFile(
                 path, duration, cancel.data(),
