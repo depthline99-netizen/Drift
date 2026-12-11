@@ -33,6 +33,8 @@ void SceneDetectController::cancel()
     m_sceneDetectCancel.storeRelaxed(1);
     if (m_assetDetectCancel)
         m_assetDetectCancel->storeRelaxed(1);
+    if (m_audioAssetCancel)
+        m_audioAssetCancel->storeRelaxed(1);
 }
 
 void SceneDetectController::detectAsset(const QString &assetId, double minSceneSeconds,
