@@ -48,6 +48,9 @@ function featureValues(shots, key, minValue) {
 function createReferenceProfile(referenceShots, referenceOnsets) {
     var shots = referenceShots || [];
     var durations = featureValues(shots, "duration", 0.05);
+    var brightnessValues = featureValues(shots, "brightness");
+    var contrastValues = featureValues(shots, "contrast");
+    var motionValues = featureValues(shots, "motion");
     if (!durations.length)
         return { valid: false, reason: "Reference has no measurable shot durations." };
 
@@ -70,9 +73,12 @@ function createReferenceProfile(referenceShots, referenceOnsets) {
         }),
         medianShotSeconds: median(durations, 2.5),
         meanShotSeconds: mean(durations, 2.5),
-        brightness: mean(featureValues(shots, "brightness"), 0.5),
-        contrast: mean(featureValues(shots, "contrast"), 0.5),
-        motion: mean(featureValues(shots, "motion"), 0.0),
+        brightness: mean(brightnessValues, 0.5),
+        brightnessMeasured: brightnessValues.length > 0,
+        contrast: mean(contrastValues, 0.5),
+        contrastMeasured: contrastValues.length > 0,
+        motion: mean(motionValues, 0.0),
+        motionMeasured: motionValues.length > 0,
         labels: referenceObjectLabels(shots),
         audioInterval: medianOnsetInterval(referenceOnsets || [])
     };
@@ -189,12 +195,17 @@ function rankCandidates(profile, candidates, options) {
         // Match against the reference's full shot-length distribution, not only its median.
         // This preserves both short-cut and long-hold patterns from mixed-rhythm references.
         var durationScore = durationDistributionSimilarity(duration, profile);
-        var brightnessScore = similarity(finite(shot.brightness, profile.brightness),
-                                         profile.brightness, 0.65);
-        var contrastScore = similarity(finite(shot.contrast, profile.contrast),
-                                       profile.contrast, 0.75);
-        var motionScore = similarity(finite(shot.motion, profile.motion),
-                                     profile.motion, Math.max(0.5, profile.motion));
+        // Missing measurements on either side stay neutral; do not award a perfect
+        // match merely because the candidate has no measurement for this feature.
+        var candidateBrightness = finite(shot.brightness, NaN);
+        var brightnessScore = isFinite(candidateBrightness) && profile.brightnessMeasured !== false
+            ? similarity(candidateBrightness, profile.brightness, 0.65) : 0.5;
+        var candidateContrast = finite(shot.contrast, NaN);
+        var contrastScore = isFinite(candidateContrast) && profile.contrastMeasured !== false
+            ? similarity(candidateContrast, profile.contrast, 0.75) : 0.5;
+        var candidateMotion = finite(shot.motion, NaN);
+        var motionScore = isFinite(candidateMotion) && profile.motionMeasured !== false
+            ? similarity(candidateMotion, profile.motion, Math.max(0.5, profile.motion)) : 0.5;
         // No manual rating is supplied by the current Android scanner. Keep that component neutral
         // rather than quietly assigning every unrated shot an above-neutral 3/5.
         var qualityScore = clamp(finite(shot.rating, 2.5) / 5, 0, 1);
