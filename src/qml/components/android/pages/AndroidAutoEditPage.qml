@@ -25,6 +25,7 @@ Item {
     property var referenceAudioAnalysis: null
     property bool batchAudioScanning: false
     property int audioBatchIndex: 0
+    property int batchAudioFailedCount: 0
     property var batchAudioResults: []
     property var referenceAssets: {
         void AssetLibrary.count
@@ -55,6 +56,7 @@ Item {
         batchResults = []
         batchFailedCount = 0
         batchAudioResults = []
+        batchAudioFailedCount = 0
         batchAudioScanning = false
         audioBatchIndex = 0
         batchIndex = 0
@@ -100,8 +102,8 @@ Item {
         if (audioBatchIndex >= batchQueue.length) {
             batchAudioScanning = false
             batchScanning = false
-            message = qsTr("Footage analysis complete: %1 videos scanned; audio rhythm measured for %2.")
-                .arg(batchResults.length).arg(batchAudioResults.length)
+            message = qsTr("Footage analysis complete: %1 videos scanned; audio rhythm measured for %2; %3 audio analyses failed.")
+                .arg(batchResults.length).arg(batchAudioResults.length).arg(batchAudioFailedCount)
             return
         }
         message = qsTr("Analysing footage audio %1 of %2: %3")
@@ -307,6 +309,8 @@ Item {
                     root.batchAudioResults = root.batchAudioResults.concat([{
                         assetId: assetId, onsets: onsets, beats: beats, bpm: bpm, confidence: confidence
                     }])
+                } else {
+                    root.batchAudioFailedCount += 1
                 }
                 root.audioBatchIndex += 1
                 root.scanNextAudioAsset()
