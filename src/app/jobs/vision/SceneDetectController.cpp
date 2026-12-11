@@ -2,6 +2,7 @@
 
 #include "app/editor/AppController.h"
 #include "app/mcp/McpDetail.h"
+#include "engine/audio/analysis/AudioAssetAnalysis.h"
 
 #include <QPointer>
 #include <QSettings>
@@ -97,6 +98,61 @@ void SceneDetectController::detectAsset(const QString &assetId, double minSceneS
         }, withObjects);
 }
 
+
+void SceneDetectController::analyzeAssetAudio(const QString &assetId)
+{
+    if (m_audioAssetCancel) {
+        m_app->setLastMessage(tr("Audio analysis is already running"), QStringLiteral("warning"));
+        return;
+    }
+    const drift::MediaAsset *asset = m_app->m_project.asset(assetId);
+    if (!asset || asset->path.isEmpty() || asset->durationUs <= 0) {
+        emit assetAudioAnalysisFinished(assetId, {}, {}, 0.0, 0.0, false,
+                                        tr("Choose an imported media asset first"));
+        return;
+    }
+
+    m_audioAssetCancel = QSharedPointer<QAtomicInt>::create(0);
+    const auto cancel = m_audioAssetCancel;
+    const quint64 generation = ++m_audioGeneration;
+    const QString path = asset->path;
+    const drift::TimeUs duration = asset->durationUs;
+    QPointer<SceneDetectController> self(this);
+    (void)QtConcurrent::run([self, assetId, path, duration, cancel, generation]() {
+        ::AudioBeatAnalysis analysis;
+        QString error;
+        const bool ok = drift::AudioAssetAnalysis::analyzeFile(
+            path, duration, cancel.data(),
+            [self, generation](double fraction) {
+                if (!self)
+                    return false;
+                QMetaObject::invokeMethod(self, [self, generation, fraction]() {
+                    if (self && generation == self->m_audioGeneration)
+                        self->m_app->setLastMessage(
+                            QObject::tr("Analysing source audio: %1%").arg(qRound(fraction * 100)));
+                }, Qt::QueuedConnection);
+                return self && cancel; // cancellation is checked by the worker's atomic flag
+            }, &analysis, &error);
+        QVariantList onsets;
+        QVariantList beats;
+        if (ok) {
+            for (const ::AudioOnset &onset : analysis.onsets)
+                onsets.append(QVariantMap{{QStringLiteral("seconds"), onset.seconds},
+                                          {QStringLiteral("strength"), onset.strength}});
+            for (double beat : analysis.beats)
+                beats.append(beat);
+        }
+        if (!self)
+            return;
+        QMetaObject::invokeMethod(self, [self, assetId, generation, onsets, beats, analysis, ok, error]() {
+            if (!self || generation != self->m_audioGeneration)
+                return;
+            self->m_audioAssetCancel.clear();
+            self->emit assetAudioAnalysisFinished(assetId, onsets, beats, analysis.bpm,
+                                                  analysis.confidence, ok, error);
+        }, Qt::QueuedConnection);
+    });
+}
 
 void SceneDetectController::clear()
 {
