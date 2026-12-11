@@ -55,6 +55,9 @@ function createReferenceProfile(referenceShots, referenceOnsets) {
         valid: true,
         shotCount: durations.length,
         shotDurations: durations.slice().sort(function(a, b) { return a - b; }),
+        shotDurationsInOrder: shots.map(function(shot) {
+            return finite(shot.duration, NaN);
+        }).filter(function(value) { return isFinite(value) && value >= 0.05; }),
         medianShotSeconds: median(durations, 2.5),
         meanShotSeconds: mean(durations, 2.5),
         brightness: mean(featureValues(shots, "brightness"), 0.5),
@@ -246,6 +249,9 @@ function buildEditDecisionList(rankedShots, options) {
     var minShot = Math.max(0.25, finite(opts.minShotSeconds, 0.75));
     var maxShot = Math.max(minShot, finite(opts.maxShotSeconds, 6));
     var gap = Math.max(0, finite(opts.minimumSourceGapSeconds, 0.05));
+    var referenceShotDurations = (opts.referenceShotDurations || []).map(function(value) {
+        return finite(value, NaN);
+    }).filter(function(value) { return isFinite(value) && value > 0; });
     if (targetSeconds <= 0)
         return { valid: false, reason: "Target duration must be greater than zero.", clips: [] };
 
@@ -278,7 +284,13 @@ function buildEditDecisionList(rankedShots, options) {
 
         var remaining = targetSeconds - total;
         var available = end - start;
-        var take = Math.min(available, maxShot, remaining);
+        // Follow the reference's original shot-length sequence where possible,
+        // while respecting the user's target and the source scene's available range.
+        var referenceDuration = referenceShotDurations.length
+            ? referenceShotDurations[selected.length % referenceShotDurations.length]
+            : maxShot;
+        var desiredTake = clamp(referenceDuration, minShot, maxShot);
+        var take = Math.min(available, maxShot, remaining, desiredTake);
         if (take < minShot && remaining > minShot)
             continue;
         if (take <= 0)
