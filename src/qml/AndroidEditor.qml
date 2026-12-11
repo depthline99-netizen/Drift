@@ -61,6 +61,8 @@ Item {
                     showRangeBar: true, needsClip: true },
         "audio": { url: "pages/AndroidVolumePage.qml", title: qsTr("Volume"), editLabel: qsTr("Volume"),
                    showRangeBar: true, needsClip: true },
+        "mixer": { url: "pages/AndroidMixerPage.qml", title: qsTr("Audio Mixer"),
+                   editLabel: qsTr("Audio Mixer"), showRangeBar: false, needsClip: false },
         "speed": { url: "pages/AndroidSpeedPage.qml", title: qsTr("Speed"), editLabel: qsTr("Speed"),
                    showRangeBar: true, needsClip: true },
         "transform": { url: "pages/AndroidTransformPage.qml", title: qsTr("Transform"), editLabel: qsTr("Transform"),
