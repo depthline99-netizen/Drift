@@ -869,6 +869,8 @@ add_library(driftengine STATIC
     src/engine/media/waveforms/WaveformBlockCache.cpp
     src/engine/audio/analysis/AudioOnsets.h
     src/engine/audio/analysis/AudioOnsets.cpp
+    src/engine/audio/analysis/AudioAssetAnalysis.h
+    src/engine/audio/analysis/AudioAssetAnalysis.cpp
     src/engine/audio/analysis/AudioEvents.h
     src/engine/audio/analysis/AudioEvents.cpp
     src/engine/audio/analysis/AudioSync.h
