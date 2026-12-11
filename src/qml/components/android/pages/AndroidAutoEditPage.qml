@@ -387,19 +387,39 @@ Item {
             }
             Repeater {
                 model: root.editPlan.clips || []
-                delegate: Text {
+                delegate: Column {
                     required property var modelData
                     width: body.width
-                    wrapMode: Text.WordWrap
-                    text: qsTr("%1. Source %2 · %3–%4s · match %5/100")
-                        .arg(modelData.order + 1)
-                        .arg(modelData.assetId)
-                        .arg(modelData.sourceIn.toFixed(2))
-                        .arg(modelData.sourceOut.toFixed(2))
-                        .arg(Number(modelData.matchScore || 0).toFixed(1))
-                    color: Theme.c.androidToolPage.foregroundMuted
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSm
+                    spacing: Theme.spacingXs
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: qsTr("%1. Source %2 · %3–%4s · match %5/100")
+                            .arg(modelData.order + 1)
+                            .arg(modelData.assetId)
+                            .arg(modelData.sourceIn.toFixed(2))
+                            .arg(modelData.sourceOut.toFixed(2))
+                            .arg(Number(modelData.matchScore || 0).toFixed(1))
+                        color: Theme.c.androidToolPage.foregroundMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                    }
+                    Text {
+                        readonly property var parts: modelData.matchScoreParts || ({})
+                        visible: Object.keys(parts).length > 0
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Score details · duration %1 · brightness %2 · contrast %3 · motion %4 · black safety %5 · objects %6")
+                            .arg((Number(parts.duration || 0) * 100).toFixed(0))
+                            .arg((Number(parts.brightness || 0) * 100).toFixed(0))
+                            .arg((Number(parts.contrast || 0) * 100).toFixed(0))
+                            .arg((Number(parts.motion || 0) * 100).toFixed(0))
+                            .arg((Number(parts.blackFrameSafety || 0) * 100).toFixed(0))
+                            .arg((Number(parts.objectLabels || 0) * 100).toFixed(0))
+                        color: Theme.c.androidToolPage.foregroundMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeXs
+                    }
                 }
             }
             Text {
