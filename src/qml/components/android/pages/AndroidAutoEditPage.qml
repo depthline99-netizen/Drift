@@ -391,11 +391,12 @@ Item {
                     required property var modelData
                     width: body.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("%1. Source %2 · %3–%4s")
+                    text: qsTr("%1. Source %2 · %3–%4s · match %5/100")
                         .arg(modelData.order + 1)
                         .arg(modelData.assetId)
                         .arg(modelData.sourceIn.toFixed(2))
                         .arg(modelData.sourceOut.toFixed(2))
+                        .arg(Number(modelData.matchScore || 0).toFixed(1))
                     color: Theme.c.androidToolPage.foregroundMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSm
