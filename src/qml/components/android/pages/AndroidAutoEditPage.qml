@@ -22,6 +22,7 @@ Item {
     property var batchQueue: []
     property var batchResults: []
     property var referenceShots: []
+    property var referenceAudioAnalysis: null
     property var referenceAssets: {
         void AssetLibrary.count
         var rows = []
@@ -208,6 +209,25 @@ Item {
 
     Connections {
         target: EditorState.scenes
+        function onAssetAudioAnalysisFinished(assetId, onsets, beats, bpm, confidence, ok, error) {
+            if (assetId !== root.selectedReferenceAssetId)
+                return
+            if (ok) {
+                root.referenceAudioAnalysis = {
+                    onsets: onsets,
+                    beats: beats,
+                    bpm: bpm,
+                    confidence: confidence
+                }
+                root.message = qsTr("Reference audio analysis complete. Audio rhythm is measured but not yet included in shot ranking.")
+            } else {
+                root.message = error || qsTr("Reference audio analysis failed.")
+            }
+        }
+    }
+
+    Connections {
+        target: EditorState.scenes
         function onFinished(ok, error) {
             if (root.batchCancelRequested) {
                 root.batchScanning = false
@@ -285,6 +305,7 @@ Item {
                 onActivated: index => {
                     root.selectedReferenceAssetId = root.referenceAssets[index].id
                     root.referenceShots = []
+                    root.referenceAudioAnalysis = null
                     root.batchResults = []
                     root.batchQueue = []
                     root.rankedShots = []
@@ -309,6 +330,50 @@ Item {
                 text: root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId
                     ? qsTr("Reference analysis: %1 detected shots").arg(EditorState.scenes.referenceList.length)
                     : qsTr("No reference analysis loaded yet.")
+                color: Theme.c.androidToolPage.foregroundMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSm
+            }
+            Button {
+                width: parent.width
+                text: EditorState.scenes.audioAnalyzing
+                    ? qsTr("Analyzing reference audio…")
+                    : qsTr("1b · Analyze reference audio rhythm")
+                enabled: !EditorState.scenes.audioAnalyzing && root.selectedReferenceAssetId !== ""
+                onClicked: {
+                    root.referenceAudioAnalysis = null
+                    root.message = qsTr("Analyzing reference audio for beats and onsets…")
+                    EditorState.scenes.analyzeAssetAudio(root.selectedReferenceAssetId)
+                }
+            }
+            Text {
+                width: parent.width
+                visible: EditorState.scenes.audioAnalyzing
+                text: qsTr("Audio analysis: %1%").arg(Math.round(EditorState.scenes.audioProgress * 100))
+                color: Theme.c.androidToolPage.foregroundMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSm
+            }
+            Button {
+                width: parent.width
+                visible: EditorState.scenes.audioAnalyzing
+                text: qsTr("Cancel audio analysis")
+                onClicked: EditorState.scenes.cancel()
+            }
+            Text {
+                width: parent.width
+                visible: root.referenceAudioAnalysis !== null
+                wrapMode: Text.WordWrap
+                text: root.referenceAudioAnalysis
+                    ? (root.referenceAudioAnalysis.bpm > 0
+                        ? qsTr("Reference audio: %1 BPM · %2 beats · %3 detected onsets · confidence %4")
+                            .arg(root.referenceAudioAnalysis.bpm.toFixed(1))
+                            .arg(root.referenceAudioAnalysis.beats.length)
+                            .arg(root.referenceAudioAnalysis.onsets.length)
+                            .arg(Math.round(root.referenceAudioAnalysis.confidence * 100))
+                        : qsTr("Reference audio analysed: %1 onsets; no reliable tempo grid found.")
+                            .arg(root.referenceAudioAnalysis.onsets.length))
+                    : ""
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSm
