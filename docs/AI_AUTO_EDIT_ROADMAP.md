@@ -4,7 +4,7 @@
 
 Reference video + raw footage -> reference-style profile -> footage analysis -> ranked shot selections -> editable timeline -> export.
 
-This document is the implementation plan for the Android-first fork. It does not claim that the AI auto-edit workflow is implemented.
+This document tracks the Android-first fork. The current implementation is a measurable offline rough-cut pipeline, not a complete automatic editor.
 
 ## Existing 0.9.4 building blocks verified in this branch
 
@@ -68,5 +68,11 @@ Add automated tests for:
 - Baseline Drift 0.9.4 Android workflow builds successfully on `base-v0.9.4`.
 - Added `src/qml/AutoEditPlanner.js`, registered in the QML module. It computes a reference profile from supplied shot measurements, ranks candidate shots with inspectable weighted scores, rejects malformed/black-heavy candidates, avoids reusing overlapping source intervals, and emits a non-destructive EDL object.
 - Added `src/qml/components/android/pages/AndroidAutoEditPage.qml` and exposed it as **AI Shot Planner** in Android More Tools for a selected video clip. The page runs the existing scene detector, feeds its measured shot duration/motion into the planner, and displays ranked shots plus a 20-second EDL preview.
-- The current page is a single-source rough-cut prototype: it does not compare a separate reference video, measure brightness/colour or black frames, or insert the EDL into the timeline. It does not yet create or export an edited video.
-- The Android page and QML registration have been committed, but the updated branch has not yet been rebuilt or tested on a device.
+- The page supports a separately selected reference asset, sequential raw-footage analysis, duration/motion/brightness/contrast/near-black and full-frame black measurements, ranked EDL generation, and insertion as trimmed clips on a new video track.
+- The matching is descriptor-based, not semantic: it cannot yet understand people, objects, actions, narrative meaning, or cinematic style.
+- The new scene metrics and timeline insertion are committed, but the latest commits have not yet been compiled or tested on a device. The Android smoke workflow compiles native code only; the package workflow is required to produce an installable APK.
+- Remaining: add focused tests for the new metrics/planner/EDL path, regenerate stale Qt translation catalogs, validate Android compile and APK packaging, then test the complete workflow on-device.
+
+## Scope boundaries
+
+Drift 0.9.4 already contains a multi-track timeline and existing keyframe, stabilization, effects, transition, and export infrastructure. The AI integration should use those native capabilities rather than reimplement them. Availability in the upstream editor does not by itself prove that each tool is exposed, performant, or fully usable in this fork's Android UI.
