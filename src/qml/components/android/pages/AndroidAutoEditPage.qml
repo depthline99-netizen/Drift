@@ -16,6 +16,7 @@ Item {
     readonly property string analyzedReferenceAssetId: EditorState.scenes.referenceAssetId
     property string selectedReferenceAssetId: ""
     property bool batchScanning: false
+    property bool batchCancelRequested: false
     property int batchIndex: 0
     property var batchQueue: []
     property var batchResults: []
@@ -36,6 +37,7 @@ Item {
         && EditorState.scenes.clipId === (EditorState.clipAt(trackIndex, clipIndex)?.id || "")
 
     function startBatchAnalysis() {
+        batchCancelRequested = false
         batchQueue = referenceAssets.filter(function(asset) { return asset.id !== selectedReferenceAssetId })
         batchResults = []
         batchIndex = 0
@@ -48,6 +50,12 @@ Item {
     }
 
     function scanNextBatchAsset() {
+        if (batchCancelRequested) {
+            batchScanning = false
+            batchQueue = []
+            message = qsTr("Raw-footage analysis cancelled.")
+            return
+        }
         if (batchIndex >= batchQueue.length) {
             batchScanning = false
             message = qsTr("Raw-footage analysis complete: %1 of %2 videos analysed.")
@@ -57,6 +65,13 @@ Item {
         message = qsTr("Analysing raw footage %1 of %2: %3")
             .arg(batchIndex + 1).arg(batchQueue.length).arg(batchQueue[batchIndex].name)
         EditorState.scenes.detectAsset(batchQueue[batchIndex].id, 0, true)
+    }
+
+    function cancelBatchAnalysis() {
+        if (!batchScanning)
+            return
+        batchCancelRequested = true
+        EditorState.scenes.cancel()
     }
 
     function generateReferenceMatch() {
@@ -189,7 +204,12 @@ Item {
     Connections {
         target: EditorState.scenes
         function onFinished(ok, error) {
-            if (ok && root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId) {
+            if (root.batchCancelRequested) {
+                root.batchScanning = false
+                root.batchCancelRequested = false
+                root.batchQueue = []
+                root.message = qsTr("Raw-footage analysis cancelled.")
+            } else if (ok && root.selectedReferenceAssetId !== "" && EditorState.scenes.referenceAssetId === root.selectedReferenceAssetId) {
                 root.referenceShots = EditorState.scenes.referenceList.slice(0)
                 root.message = qsTr("Reference analysed: %1 shots detected.").arg(root.referenceShots.length)
             }
@@ -255,6 +275,7 @@ Item {
                 model: root.referenceAssets
                 textRole: "name"
                 valueRole: "id"
+                enabled: !root.batchScanning
                 onActivated: index => {
                     root.selectedReferenceAssetId = root.referenceAssets[index].id
                     root.rankedShots = []
@@ -289,6 +310,12 @@ Item {
                 enabled: !EditorState.scenes.detecting && !root.batchScanning
                     && root.selectedReferenceAssetId !== "" && root.referenceAssets.length > 1
                 onClicked: root.startBatchAnalysis()
+            }
+            Button {
+                width: parent.width
+                visible: root.batchScanning
+                text: qsTr("Cancel full footage analysis")
+                onClicked: root.cancelBatchAnalysis()
             }
             Text {
                 visible: root.batchResults.length > 0
