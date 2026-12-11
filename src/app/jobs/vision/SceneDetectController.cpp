@@ -36,9 +36,13 @@ QString audioCachePath(const QString &mediaPath, drift::TimeUs duration)
         return {};
     QCryptographicHash hash(QCryptographicHash::Sha256);
     hash.addData(info.absoluteFilePath().toUtf8());
+    hash.addData("\0", 1);
     hash.addData(QByteArray::number(info.size()));
+    hash.addData("\0", 1);
     hash.addData(QByteArray::number(info.lastModified().toMSecsSinceEpoch()));
+    hash.addData("\0", 1);
     hash.addData(QByteArray::number(duration));
+    hash.addData("\0", 1);
     hash.addData(QByteArray::number(kAudioCacheSchema));
     const QString directory = QDir(drift::cacheRoot()).filePath(QStringLiteral("audio-analysis"));
     return QDir(directory).filePath(QString::fromLatin1(hash.result().toHex()) + QStringLiteral(".json"));
