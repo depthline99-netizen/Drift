@@ -56,7 +56,7 @@ Item {
         }
         message = qsTr("Analysing raw footage %1 of %2: %3")
             .arg(batchIndex + 1).arg(batchQueue.length).arg(batchQueue[batchIndex].name)
-        EditorState.scenes.detectAsset(batchQueue[batchIndex].id)
+        EditorState.scenes.detectAsset(batchQueue[batchIndex].id, 0, true)
     }
 
     function generateReferenceMatch() {
@@ -70,7 +70,8 @@ Item {
                 duration: Number(row.duration) || 0,
                 motion: Number(row.motion) || 0,
                 brightness: Number(row.brightness),
-                contrast: Number(row.contrast)
+                contrast: Number(row.contrast),
+                labels: row.labels || []
             }
         })
         var profile = Planner.createReferenceProfile(referenceMeasurements)
@@ -98,7 +99,8 @@ Item {
                     brightness: Number(scene.brightness),
                     contrast: Number(scene.contrast),
                     blackRatio: Number(scene.blackRatio),
-                    blackFrameRatio: Number(scene.blackFrameRatio)
+                    blackFrameRatio: Number(scene.blackFrameRatio),
+                    labels: scene.labels || []
                 })
             }
         }
@@ -110,7 +112,7 @@ Item {
             maxShotSeconds: 4
         })
         message = editPlan.valid
-            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using duration, motion, brightness and contrast; predominantly full-frame-black shots are excluded. Inspect before editing.")
+            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using shot duration, motion, brightness, contrast, black-frame safety and (when available) detected object labels. Inspect before editing.")
                 .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
             : (editPlan.warning || qsTr("No usable raw-footage shots matched the reference measurements."))
     }
