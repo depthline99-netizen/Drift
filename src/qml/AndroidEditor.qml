@@ -61,6 +61,8 @@ Item {
                     showRangeBar: true, needsClip: true },
         "colorGrade": { url: "pages/AndroidColorGradePage.qml", title: qsTr("Color Grade"),
                         editLabel: qsTr("Color Grade"), showRangeBar: false, needsClip: false },
+        "keyframes": { url: "pages/AndroidKeyframesPage.qml", title: qsTr("Keyframe Editor"),
+                       editLabel: qsTr("Keyframes"), showRangeBar: true, needsClip: true },
         "audio": { url: "pages/AndroidVolumePage.qml", title: qsTr("Volume"), editLabel: qsTr("Volume"),
                    showRangeBar: true, needsClip: true },
         "mixer": { url: "pages/AndroidMixerPage.qml", title: qsTr("Audio Mixer"),
