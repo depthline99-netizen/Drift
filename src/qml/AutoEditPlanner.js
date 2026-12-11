@@ -46,7 +46,9 @@ function featureValues(shots, key, minValue) {
 
 // referenceShots: [{duration, brightness, contrast, motion, labels?}]
 function createReferenceProfile(referenceShots, referenceOnsets) {
-    var shots = referenceShots || [];
+    var shots = (referenceShots || []).filter(function(shot) {
+        return !!shot && typeof shot === "object";
+    });
     var durations = featureValues(shots, "duration", 0.05);
     var brightnessValues = featureValues(shots, "brightness");
     var contrastValues = featureValues(shots, "contrast");
@@ -179,6 +181,8 @@ function rankCandidates(profile, candidates, options) {
 
     for (var i = 0; i < input.length; ++i) {
         var shot = input[i];
+        if (!shot || typeof shot !== "object")
+            continue;
         var start = finite(shot.start, NaN);
         var end = finite(shot.end, NaN);
         var duration = finite(shot.duration, end - start);
@@ -189,7 +193,8 @@ function rankCandidates(profile, candidates, options) {
         // A high pixel-level blackRatio alone is not enough: intentionally dark scenes remain eligible.
         if (blackMeasured && blackFrameRatio >= 0.8)
             continue;
-        if (!shot.assetId || !isFinite(start) || !isFinite(end)
+        if (!shot.assetId || String(shot.assetId).trim() === ""
+                || !isFinite(start) || !isFinite(end)
                 || start < 0 || end <= start || duration <= 0)
             continue;
 
