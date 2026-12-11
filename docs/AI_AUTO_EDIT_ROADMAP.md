@@ -81,6 +81,11 @@ Add automated tests for:
 - The new scene metrics and timeline insertion are committed, but the latest commits have not yet been compiled or tested on a device. The Android smoke workflow compiles native code only; the package workflow is required to produce an installable APK.
 - Validation plan: defer test execution until the final validation pass, as requested. Before calling this complete, regenerate stale Qt translation catalogs, build and package the Android APK, install it, and verify reference analysis → raw-footage analysis → matching → timeline insertion → MP4 export on-device.
 
+
+- Verified the Android editor's **manual multi-track timeline** is directly exposed: the phone timeline renders separate track rows, supports track resizing and vertical scrolling, lets users add track types from the plus button in the track-header corner, and can create a new track when media is dropped at a track boundary. This is native timeline editing, not an AI-generated replacement.
+- Verified Android **transitions** are directly accessible at timeline cuts: transition marks show an add affordance on empty cuts and the current transition on populated cuts; tapping opens the transition picker, which can add/swap a transition or apply one across cuts. The transition picker is therefore already wired and no duplicate transition page was added.
+- Verified Android **project management** entry points: the project sheet exposes Export, Save, Save As, shareable project packaging, canvas/layout, project properties, multicam, notifications and settings. The Home → Projects surface owns New/Open project actions; the editor's recovery snapshot flow is documented above. These are existing Drift workflows, not newly implemented project-management features.
+
 ## Scope boundaries
 
 Drift 0.9.4 already contains a multi-track timeline and existing keyframe, stabilization, effects, transition, and export infrastructure. The AI integration should use those native capabilities rather than reimplement them. Availability in the upstream editor does not by itself prove that each tool is exposed, performant, or fully usable in this fork's Android UI.
