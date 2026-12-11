@@ -34,7 +34,8 @@ void SceneDetectController::cancel()
         m_assetDetectCancel->storeRelaxed(1);
 }
 
-void SceneDetectController::detectAsset(const QString &assetId, double minSceneSeconds)
+void SceneDetectController::detectAsset(const QString &assetId, double minSceneSeconds,
+                                        bool withObjects)
 {
     if (m_sceneDetecting) {
         m_app->setLastMessage(tr("Already looking for scenes"), QStringLiteral("warning"));
@@ -93,7 +94,7 @@ void SceneDetectController::detectAsset(const QString &assetId, double minSceneS
                 m_app->setLastMessage(error, QStringLiteral("error"));
             }
             emit finished(ok, error);
-        });
+        }, withObjects);
 }
 
 
@@ -171,7 +172,8 @@ void SceneDetectController::detectSource(
     const QString &path, int rotationCorrection, drift::TimeUs sourceIn, drift::TimeUs sourceOut,
     double minSceneSeconds, double threshold, const QSharedPointer<QAtomicInt> &cancel,
     const std::function<void(double, const QString &)> &progress,
-    const std::function<void(bool, const drift::SceneAnalysis &, const QString &)> &done)
+    const std::function<void(bool, const drift::SceneAnalysis &, const QString &)> &done,
+    bool withObjects)
 {
     drift::SceneDetectRequest request;
     request.path = path;
@@ -179,6 +181,7 @@ void SceneDetectController::detectSource(
     request.sourceIn = sourceIn;
     request.sourceOut = sourceOut;
     request.options.threshold = threshold > 0.0 ? threshold : this->threshold();
+    request.options.detectObjects = withObjects && m_app->objectDetectionAvailable();
     if (minSceneSeconds > 0.0)
         request.options.minSceneSeconds = minSceneSeconds;
 
