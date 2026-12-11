@@ -334,7 +334,7 @@ QList<Scene> scenesFromCuts(const QList<int> &cutIndices, double sampleIntervalU
 
 namespace {
 
-constexpr int kCacheSchema = 2;
+constexpr int kCacheSchema = 3;
 
 // Everything that would change the result, folded into one digest. The file's mtime and
 // size are in here too, so replacing the media on disk invalidates the entry rather than
@@ -582,6 +582,7 @@ bool loadCachedAnalysis(const SceneDetectRequest &request, SceneAnalysis *out)
         scene.brightness = o.value(QStringLiteral("brightness")).toDouble();
         scene.contrast = o.value(QStringLiteral("contrast")).toDouble();
         scene.blackRatio = o.value(QStringLiteral("blackRatio")).toDouble();
+        scene.blackFrameRatio = o.value(QStringLiteral("blackFrameRatio")).toDouble();
         scene.loudness = o.value(QStringLiteral("loudness")).toDouble();
         scene.objects = o.value(QStringLiteral("objects")).toDouble();
         scene.score = o.value(QStringLiteral("score")).toDouble();
@@ -624,6 +625,7 @@ void storeCachedAnalysis(const SceneDetectRequest &request, const SceneAnalysis 
             {QStringLiteral("brightness"), scene.brightness},
             {QStringLiteral("contrast"), scene.contrast},
             {QStringLiteral("blackRatio"), scene.blackRatio},
+            {QStringLiteral("blackFrameRatio"), scene.blackFrameRatio},
             {QStringLiteral("loudness"), scene.loudness},
             {QStringLiteral("objects"), scene.objects},
             {QStringLiteral("score"), scene.score},
@@ -692,24 +694,18 @@ SceneAnalysis detectScenes(const SceneDetectRequest &request, const SceneProgres
     const double intervalUs = std::max(1.0, double(kUsPerSecond) / sampleFps);
     const TimeUs span = request.sourceOut - request.sourceIn;
     const int sampleCount = int(std::ceil(double(span) / intervalUs));
-    if (sampleCount <= 1) {
-        // Too short to have an interior cut, but still a scene.
-        SceneAnalysis analysis;
-        analysis.scenes = scenesFromCuts({}, intervalUs, request.sourceIn, request.sourceOut);
-        analysis.thresholdUsed = request.options.threshold;
-        return analysis;
-    }
-
     QList<double> diffs;
     QList<double> motion;
     QList<double> brightness;
     QList<double> contrast;
     QList<double> blackRatio;
+    QList<double> blackFrames;
     diffs.reserve(sampleCount);
     motion.reserve(sampleCount);
     brightness.reserve(sampleCount);
     contrast.reserve(sampleCount);
     blackRatio.reserve(sampleCount);
+    blackFrames.reserve(sampleCount);
 
     HsvFrame previous;
     HsvFrame current;
@@ -745,7 +741,11 @@ SceneAnalysis detectScenes(const SceneDetectRequest &request, const SceneProgres
             : 0.0;
         brightness.append(meanValue);
         contrast.append(std::sqrt(variance) / 255.0);
-        blackRatio.append(pixelCount > 0 ? double(nearBlackPixels) / pixelCount : 0.0);
+        const double frameBlackRatio = pixelCount > 0 ? double(nearBlackPixels) / pixelCount : 0.0;
+        blackRatio.append(frameBlackRatio);
+        // Require both near-zero average brightness and nearly every pixel near black.
+        // This avoids classifying ordinary dark scenes as black frames.
+        blackFrames.append(meanValue <= 0.035 && frameBlackRatio >= 0.98 ? 1.0 : 0.0);
 
         if (havePrevious) {
             const FrameDelta delta = compareFrames(previous, current);
@@ -820,17 +820,20 @@ SceneAnalysis detectScenes(const SceneDetectRequest &request, const SceneProgres
         double brightnessTotal = 0.0;
         double contrastTotal = 0.0;
         double blackTotal = 0.0;
+        double blackFrameTotal = 0.0;
         int counted = 0;
         for (int sample = from; sample < to; ++sample) {
             brightnessTotal += brightness.at(sample);
             contrastTotal += contrast.at(sample);
             blackTotal += blackRatio.at(sample);
+            blackFrameTotal += blackFrames.at(sample);
             ++counted;
         }
         if (counted > 0) {
             analysis.scenes[sceneIndex].brightness = brightnessTotal / counted;
             analysis.scenes[sceneIndex].contrast = contrastTotal / counted;
             analysis.scenes[sceneIndex].blackRatio = blackTotal / counted;
+            analysis.scenes[sceneIndex].blackFrameRatio = blackFrameTotal / counted;
         }
     }
 
