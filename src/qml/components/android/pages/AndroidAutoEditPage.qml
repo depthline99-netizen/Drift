@@ -81,6 +81,10 @@ Item {
                     .arg(batchResults.length).arg(batchFailedCount).arg(batchQueue.length)
                 : qsTr("Raw-footage video analysis complete: %1 videos succeeded.")
                     .arg(batchResults.length)
+            // Only analyse audio for videos whose visual scene scan succeeded.
+            batchQueue = batchResults.map(function(item) {
+                return { id: item.assetId, name: item.name }
+            })
             batchAudioScanning = true
             audioBatchIndex = 0
             scanNextAudioAsset()
