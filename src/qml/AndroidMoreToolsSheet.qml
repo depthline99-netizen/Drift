@@ -263,6 +263,7 @@ AndroidBottomSheet {
     function rowVisible(id) {
         switch (id) {
         case "autoEdit":
+            return true
         case "stabilize":
             return root.hasSelection && root.clipInfo.kind === "video"
         case "keyframes":
