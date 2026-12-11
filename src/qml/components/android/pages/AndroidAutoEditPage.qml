@@ -3,8 +3,8 @@ import QtQuick.Controls.Basic
 import Drift
 import "../../../AutoEditPlanner.js" as Planner
 
-// Offline shot-planning MVP. It consumes the selected clip's real scene-detection
-// measurements and produces a non-destructive EDL preview; it does not insert clips.
+// Offline shot-planning MVP. It consumes measured scene features, builds a non-destructive
+// EDL, and can apply the result to a fresh native timeline track.
 Item {
     id: root
     property var scaffold: null
