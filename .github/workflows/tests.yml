@@ -26,6 +26,7 @@ env:
   QT_MODULES: >-
     qtmultimedia
     qtimageformats
+    qttools
   FETCHCONTENT_BASE_DIR: ${{ github.workspace }}/.deps
   # Same pin as package.yml: FFmpeg 7.1 gpl-shared, hosted on our CutWire-Studios/FFmpeg-Builds
   # fork so we are not tied to BtbN's moving `latest` tag (which dropped n7.1 on 2026-08-17).
@@ -87,7 +88,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     permissions:
-      contents: read
+      contents: write
       actions: write
     steps:
       - uses: actions/checkout@v4
@@ -256,6 +257,26 @@ jobs:
             -DDRIFT_LINKER=lld \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      # A manual final run refreshes catalogs before the translation test. Refuse to run
+      # lupdate unless CMake proved this Qt Linguist build can parse QML; otherwise -no-obsolete
+      # could remove every QML string from the catalogs.
+      - name: Refresh and commit Qt translations
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'base-v0.9.4'
+        shell: bash
+        run: |
+          grep -q '^DRIFT_LUPDATE_HAS_QML:INTERNAL=ON$' build/CMakeCache.txt || {
+            echo "Qt lupdate is missing QML support; refusing to rewrite translation catalogs."
+            exit 1
+          }
+          cmake --build build --target update_translations
+          git add i18n/*.ts
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(i18n): refresh Qt translation catalogs [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       # Everything, not just the test targets: this is the only workflow that sees an ordinary
       # commit, so the app link and QML compilation should be covered here too.
@@ -501,6 +522,7 @@ jobs:
   # workflows share one entry each (the repo cache budget is tight).
   windows:
     name: CTest (Windows)
+    needs: linux
     runs-on: windows-2022
     timeout-minutes: 120
     permissions:
@@ -511,6 +533,8 @@ jobs:
       MESA_WIN_VERSION: "26.2.4"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || github.sha }}
 
       - name: Check out addon content
         uses: actions/checkout@v4
