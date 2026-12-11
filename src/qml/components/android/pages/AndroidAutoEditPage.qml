@@ -23,6 +23,9 @@ Item {
     property var batchResults: []
     property var referenceShots: []
     property var referenceAudioAnalysis: null
+    property bool batchAudioScanning: false
+    property int audioBatchIndex: 0
+    property var batchAudioResults: []
     property var referenceAssets: {
         void AssetLibrary.count
         var rows = []
@@ -43,6 +46,9 @@ Item {
         batchQueue = referenceAssets.filter(function(asset) { return asset.id !== selectedReferenceAssetId })
         batchResults = []
         batchFailedCount = 0
+        batchAudioResults = []
+        batchAudioScanning = false
+        audioBatchIndex = 0
         batchIndex = 0
         if (batchQueue.length === 0) {
             message = qsTr("Import at least one raw-footage video besides the reference.")
@@ -64,8 +70,11 @@ Item {
             message = batchFailedCount > 0
                 ? qsTr("Raw-footage analysis complete: %1 succeeded, %2 failed, out of %3 videos.")
                     .arg(batchResults.length).arg(batchFailedCount).arg(batchQueue.length)
-                : qsTr("Raw-footage analysis complete: all %1 videos analysed successfully.")
+                : qsTr("Raw-footage video analysis complete: %1 videos succeeded.")
                     .arg(batchResults.length)
+            batchAudioScanning = true
+            audioBatchIndex = 0
+            scanNextAudioAsset()
             return
         }
         message = qsTr("Analysing raw footage %1 of %2: %3")
@@ -73,11 +82,53 @@ Item {
         EditorState.scenes.detectAsset(batchQueue[batchIndex].id, 0, true)
     }
 
+    function scanNextAudioAsset() {
+        if (batchCancelRequested) {
+            batchAudioScanning = false
+            batchScanning = false
+            batchQueue = []
+            message = qsTr("Raw-footage audio analysis cancelled.")
+            return
+        }
+        if (audioBatchIndex >= batchQueue.length) {
+            batchAudioScanning = false
+            batchScanning = false
+            message = qsTr("Footage analysis complete: %1 videos scanned; audio rhythm measured for %2.")
+                .arg(batchResults.length).arg(batchAudioResults.length)
+            return
+        }
+        message = qsTr("Analysing footage audio %1 of %2: %3")
+            .arg(audioBatchIndex + 1).arg(batchQueue.length).arg(batchQueue[audioBatchIndex].name)
+        EditorState.scenes.analyzeAssetAudio(batchQueue[audioBatchIndex].id)
+    }
+
     function cancelBatchAnalysis() {
         if (!batchScanning)
             return
         batchCancelRequested = true
         EditorState.scenes.cancel()
+    }
+
+    function candidateAudioInterval(assetId, start, end) {
+        var result = null
+        for (var i = 0; i < batchAudioResults.length; ++i) {
+            if (batchAudioResults[i].assetId === assetId) {
+                result = batchAudioResults[i]
+                break
+            }
+        }
+        if (!result || !result.onsets || result.onsets.length < 2)
+            return NaN
+        var times = result.onsets.map(function(item) { return Number(item.seconds) })
+            .filter(function(value) { return isFinite(value) && value >= start && value <= end })
+            .sort(function(a, b) { return a - b })
+        var gaps = []
+        for (var j = 1; j < times.length; ++j) {
+            var gap = times[j] - times[j - 1]
+            if (gap >= 0.08 && gap <= 3.0)
+                gaps.push(gap)
+        }
+        return Planner.median(gaps, NaN)
     }
 
     function generateReferenceMatch() {
@@ -95,7 +146,8 @@ Item {
                 labels: row.labels || []
             }
         })
-        var profile = Planner.createReferenceProfile(referenceMeasurements)
+        var profile = Planner.createReferenceProfile(referenceMeasurements,
+            referenceAudioAnalysis ? referenceAudioAnalysis.onsets : [])
         if (!profile.valid) {
             message = profile.reason || qsTr("Reference measurements are incomplete.")
             return
@@ -121,7 +173,8 @@ Item {
                     contrast: Number(scene.contrast),
                     blackRatio: Number(scene.blackRatio),
                     blackFrameRatio: Number(scene.blackFrameRatio),
-                    labels: scene.labels || []
+                    labels: scene.labels || [],
+                    audioInterval: candidateAudioInterval(footage.assetId, start, end)
                 })
             }
         }
@@ -213,14 +266,26 @@ Item {
             if (assetId !== root.selectedReferenceAssetId)
                 return
             if (ok) {
-                root.referenceAudioAnalysis = {
-                    onsets: onsets,
-                    beats: beats,
-                    bpm: bpm,
-                    confidence: confidence
+                if (root.batchAudioScanning && root.audioBatchIndex < root.batchQueue.length
+                        && assetId === root.batchQueue[root.audioBatchIndex].id) {
+                    root.batchAudioResults = root.batchAudioResults.concat([{
+                        assetId: assetId, onsets: onsets, beats: beats, bpm: bpm, confidence: confidence
+                    }])
+                    root.audioBatchIndex += 1
+                    root.scanNextAudioAsset()
+                    return
                 }
-                root.message = qsTr("Reference audio analysis complete. Audio rhythm is measured but not yet included in shot ranking.")
-            } else {
+                if (assetId !== root.selectedReferenceAssetId)
+                    return
+                root.referenceAudioAnalysis = {
+                    onsets: onsets, beats: beats, bpm: bpm, confidence: confidence
+                }
+                root.message = qsTr("Reference audio rhythm measured.")
+            } else if (root.batchAudioScanning && root.audioBatchIndex < root.batchQueue.length
+                       && assetId === root.batchQueue[root.audioBatchIndex].id) {
+                root.audioBatchIndex += 1
+                root.scanNextAudioAsset()
+            } else if (assetId === root.selectedReferenceAssetId) {
                 root.message = error || qsTr("Reference audio analysis failed.")
             }
         }
@@ -230,6 +295,7 @@ Item {
         target: EditorState.scenes
         function onFinished(ok, error) {
             if (root.batchCancelRequested) {
+                root.batchAudioScanning = false
                 root.batchScanning = false
                 root.batchCancelRequested = false
                 root.batchQueue = []
@@ -306,6 +372,7 @@ Item {
                     root.selectedReferenceAssetId = root.referenceAssets[index].id
                     root.referenceShots = []
                     root.referenceAudioAnalysis = null
+                    root.batchAudioResults = []
                     root.batchResults = []
                     root.batchQueue = []
                     root.rankedShots = []
@@ -511,7 +578,7 @@ Item {
                         visible: Object.keys(parts).length > 0
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("Score details · duration %1 · brightness %2 · contrast %3 · motion %4 · unrated quality %5 · black safety %6 · objects %7")
+                        text: qsTr("Score details · duration %1 · brightness %2 · contrast %3 · motion %4 · unrated quality %5 · black safety %6 · objects %7 · audio rhythm %8")
                             .arg((Number(parts.duration || 0) * 100).toFixed(0))
                             .arg((Number(parts.brightness || 0) * 100).toFixed(0))
                             .arg((Number(parts.contrast || 0) * 100).toFixed(0))
@@ -519,6 +586,7 @@ Item {
                             .arg((Number(parts.quality || 0) * 100).toFixed(0))
                             .arg((Number(parts.blackFrameSafety || 0) * 100).toFixed(0))
                             .arg((Number(parts.objectLabels || 0) * 100).toFixed(0))
+                            .arg(parts.audioMeasured ? (Number(parts.audioRhythm || 0) * 100).toFixed(0) : qsTr("not measured"))
                         color: Theme.c.androidToolPage.foregroundMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeXs
@@ -537,7 +605,7 @@ Item {
             Text {
                 width: body.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Current status: reference-to-footage rough-cut matching uses measured shot duration, motion, brightness and contrast; it excludes footage with at least 80% full-frame-black samples and can add trimmed clips to a new timeline track. Semantic visual-style matching and final automatic export are not implemented yet.")
+                text: qsTr("Current status: matching uses measured shot duration, motion, brightness, contrast, black-frame safety and optional object labels. When both reference and candidate audio contain enough onsets, median onset spacing adds a 10% rhythm-match signal. This is not semantic style matching or automatic final export.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
