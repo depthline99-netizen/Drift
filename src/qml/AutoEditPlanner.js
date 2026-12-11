@@ -54,8 +54,41 @@ function createReferenceProfile(referenceShots) {
         meanShotSeconds: mean(durations, 2.5),
         brightness: mean(featureValues(shots, "brightness"), 0.5),
         contrast: mean(featureValues(shots, "contrast"), 0.5),
-        motion: mean(featureValues(shots, "motion"), 0.0)
+        motion: mean(featureValues(shots, "motion"), 0.0),
+        labels: referenceObjectLabels(shots)
     };
+}
+
+function referenceObjectLabels(shots) {
+    var counts = {};
+    var total = 0;
+    (shots || []).forEach(function(shot) {
+        var seen = {};
+        (shot.labels || []).forEach(function(label) {
+            var key = String(label || "").trim().toLowerCase();
+            if (!key || seen[key])
+                return;
+            seen[key] = true;
+            counts[key] = (counts[key] || 0) + 1;
+            total += 1;
+        });
+    });
+    if (total === 0)
+        return [];
+    var minimum = Math.max(1, Math.ceil((shots || []).length * 0.2));
+    return Object.keys(counts).filter(function(label) { return counts[label] >= minimum; })
+        .sort(function(a, b) { return counts[b] - counts[a] || a.localeCompare(b); })
+        .slice(0, 8);
+}
+
+function objectLabelSimilarity(referenceLabels, candidateLabels) {
+    var reference = referenceLabels || [];
+    var candidate = (candidateLabels || []).map(function(v) { return String(v).toLowerCase(); });
+    if (reference.length === 0 || candidate.length === 0)
+        return 0.5; // neutral when optional object labels are unavailable
+    var hits = 0;
+    reference.forEach(function(label) { if (candidate.indexOf(label) >= 0) hits += 1; });
+    return hits / Math.max(reference.length, candidate.length);
 }
 
 function similarity(a, b, tolerance) {
@@ -103,14 +136,18 @@ function rankCandidates(profile, candidates, options) {
         var qualityScore = clamp(finite(shot.rating, 3) / 5, 0, 1);
         // Missing black-frame measurements stay neutral; never treat unknown as clean footage.
         var blackScore = blackMeasured ? 1 - blackFrameRatio : 0.5;
+        var objectScore = objectLabelSimilarity(profile.labels, shot.labels);
 
+        // Object labels add a modest subject-continuity signal. If the optional model is
+        // unavailable, the neutral score keeps the existing visual ranking behaviour.
         var score = 100 * (
-            durationScore * 0.34
-            + brightnessScore * 0.17
-            + contrastScore * 0.12
-            + motionScore * 0.14
-            + qualityScore * 0.08
-            + blackScore * 0.15
+            durationScore * 0.289
+            + brightnessScore * 0.1445
+            + contrastScore * 0.102
+            + motionScore * 0.119
+            + qualityScore * 0.068
+            + blackScore * 0.1275
+            + objectScore * 0.15
         );
         ranked.push({
             id: shot.id || (String(shot.assetId) + ":" + start.toFixed(3)),
@@ -125,7 +162,8 @@ function rankCandidates(profile, candidates, options) {
                 contrast: contrastScore,
                 motion: motionScore,
                 quality: qualityScore,
-                blackFrameSafety: blackScore
+                blackFrameSafety: blackScore,
+                objectLabels: objectScore
             }
         });
     }
