@@ -41,6 +41,14 @@ Item {
     readonly property bool hasScenesForSelection: EditorState.scenes.clipId !== ""
         && EditorState.scenes.clipId === (EditorState.clipAt(trackIndex, clipIndex)?.id || "")
 
+    function measuredValue(value) {
+        if (value === null || value === undefined
+                || (typeof value === "string" && value.trim() === ""))
+            return NaN
+        var number = Number(value)
+        return isFinite(number) ? number : NaN
+    }
+
     function startBatchAnalysis() {
         batchCancelRequested = false
         batchQueue = referenceAssets.filter(function(asset) { return asset.id !== selectedReferenceAssetId })
@@ -166,9 +174,9 @@ Item {
         var referenceMeasurements = referenceShots.map(function(row) {
             return {
                 duration: Number(row.duration) || 0,
-                motion: Number(row.motion) || 0,
-                brightness: Number(row.brightness),
-                contrast: Number(row.contrast),
+                motion: measuredValue(row.motion),
+                brightness: measuredValue(row.brightness),
+                contrast: measuredValue(row.contrast),
                 labels: row.labels || []
             }
         })
@@ -194,11 +202,11 @@ Item {
                     start: start,
                     end: end,
                     duration: Number(scene.duration) || end - start,
-                    motion: Number(scene.motion) || 0,
+                    motion: measuredValue(scene.motion),
                     brightness: Number(scene.brightness),
                     contrast: Number(scene.contrast),
-                    blackRatio: Number(scene.blackRatio),
-                    blackFrameRatio: Number(scene.blackFrameRatio),
+                    blackRatio: measuredValue(scene.blackRatio),
+                    blackFrameRatio: measuredValue(scene.blackFrameRatio),
                     labels: scene.labels || [],
                     audioInterval: candidateAudioInterval(footage.assetId, start, end),
                     audioBeats: candidateAudioBeats(footage.assetId, start, end)
@@ -249,7 +257,7 @@ Item {
             var end = Number(row.sourceEnd)
             if (!isFinite(start) || !isFinite(end) || end <= start)
                 continue
-            var blackFrameRatio = Number(row.blackFrameRatio)
+            var blackFrameRatio = measuredValue(row.blackFrameRatio)
             // Keep unknown measurements and naturally dark scenes; reject only clips
             // whose sampled frames are predominantly classified as full-frame black.
             if (isFinite(blackFrameRatio) && blackFrameRatio >= 0.8) {
@@ -263,10 +271,10 @@ Item {
                 start: start,
                 end: end,
                 duration: duration,
-                motion: Number(row.motion) || 0,
+                motion: measuredValue(row.motion),
                 brightness: Number(row.brightness),
                 contrast: Number(row.contrast),
-                blackRatio: Number(row.blackRatio),
+                blackRatio: measuredValue(row.blackRatio),
                 blackFrameRatio: blackFrameRatio
             })
         }
