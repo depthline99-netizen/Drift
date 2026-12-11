@@ -9,6 +9,7 @@ name: Tests
 # can be reliably invisible on Linux and reliably fatal on macOS or under MSVC. See the macos
 # job below.
 on:
+  workflow_dispatch:
   push:
   pull_request:
 
