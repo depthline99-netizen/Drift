@@ -58,6 +58,16 @@ function createReferenceProfile(referenceShots, referenceOnsets) {
         shotDurationsInOrder: shots.map(function(shot) {
             return finite(shot.duration, NaN);
         }).filter(function(value) { return isFinite(value) && value >= 0.05; }),
+        shotProfiles: shots.map(function(shot) {
+            return {
+                duration: finite(shot.duration, NaN),
+                brightness: finite(shot.brightness, NaN),
+                contrast: finite(shot.contrast, NaN),
+                motion: finite(shot.motion, NaN)
+            };
+        }).filter(function(profile) {
+            return isFinite(profile.duration) && profile.duration >= 0.05;
+        }),
         medianShotSeconds: median(durations, 2.5),
         meanShotSeconds: mean(durations, 2.5),
         brightness: mean(featureValues(shots, "brightness"), 0.5),
@@ -136,6 +146,22 @@ function similarity(a, b, tolerance) {
     return clamp(1.0 - Math.abs(a - b) / Math.max(tolerance, Math.abs(b), 0.0001), 0, 1);
 }
 
+function referenceShotStyleScore(candidate, reference) {
+    if (!candidate || !reference)
+        return 0.5;
+    var scores = [];
+    var brightness = finite(reference.brightness, NaN);
+    var contrast = finite(reference.contrast, NaN);
+    var motion = finite(reference.motion, NaN);
+    if (isFinite(brightness))
+        scores.push(similarity(finite(candidate.brightness, NaN), brightness, 0.65));
+    if (isFinite(contrast))
+        scores.push(similarity(finite(candidate.contrast, NaN), contrast, 0.75));
+    if (isFinite(motion))
+        scores.push(similarity(finite(candidate.motion, NaN), motion, Math.max(0.5, motion)));
+    return mean(scores, 0.5);
+}
+
 // Candidate fields: {assetId, start, end, duration, brightness, contrast,
 // motion, blackRatio, blackFrameRatio, rating, labels, id}. Scores are inspectable 0..100.
 function rankCandidates(profile, candidates, options) {
@@ -202,6 +228,9 @@ function rankCandidates(profile, candidates, options) {
             end: end,
             duration: duration,
             score: Math.round(score * 100) / 100,
+            brightness: finite(shot.brightness, NaN),
+            contrast: finite(shot.contrast, NaN),
+            motion: finite(shot.motion, NaN),
             scoreParts: {
                 duration: durationScore,
                 brightness: brightnessScore,
@@ -252,6 +281,7 @@ function buildEditDecisionList(rankedShots, options) {
     var referenceShotDurations = (opts.referenceShotDurations || []).map(function(value) {
         return finite(value, NaN);
     }).filter(function(value) { return isFinite(value) && value > 0; });
+    var referenceShotProfiles = opts.referenceShotProfiles || [];
     if (targetSeconds <= 0)
         return { valid: false, reason: "Target duration must be greater than zero.", clips: [] };
 
@@ -267,6 +297,9 @@ function buildEditDecisionList(rankedShots, options) {
             ? clamp(referenceShotDurations[selected.length % referenceShotDurations.length],
                     minShot, maxShot)
             : maxShot;
+        var referenceProfile = referenceShotProfiles.length
+            ? referenceShotProfiles[selected.length % referenceShotProfiles.length]
+            : null;
 
         // When reference pacing is available, prefer a strong visual match that also
         // contains enough source material for this particular cut length.
@@ -297,8 +330,10 @@ function buildEditDecisionList(rankedShots, options) {
                     continue;
                 var candidateAvailable = candidateEnd - candidateStart;
                 var durationAvailability = clamp(candidateAvailable / referenceDuration, 0, 1);
-                var selectionScore = finite(candidate.score, 0) * 0.85
-                    + durationAvailability * 15;
+                var sequenceStyleFit = referenceProfile
+                    ? referenceShotStyleScore(candidate, referenceProfile) : 0.5;
+                var selectionScore = finite(candidate.score, 0) * 0.65
+                    + durationAvailability * 15 + sequenceStyleFit * 20;
                 if (selectionScore > bestSelectionScore) {
                     bestSelectionScore = selectionScore;
                     bestIndex = candidateIndex;
@@ -381,6 +416,8 @@ function buildEditDecisionList(rankedShots, options) {
             durationMatchScore: hasReferencePacing
                 ? similarity(take, referenceDuration, Math.max(0.5, referenceDuration))
                 : 0,
+            referenceStyleScore: referenceProfile
+                ? referenceShotStyleScore(shot, referenceProfile) : 0,
             beatAligned: beatAligned,
             matchScore: shot.score,
             matchScoreParts: shot.scoreParts || ({})
