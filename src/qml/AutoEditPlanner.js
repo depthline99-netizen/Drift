@@ -133,7 +133,9 @@ function rankCandidates(profile, candidates, options) {
                                      profile.aspectRatio, Math.max(0.4, profile.aspectRatio));
         var motionScore = similarity(finite(shot.motion, profile.motion),
                                      profile.motion, Math.max(0.5, profile.motion));
-        var qualityScore = clamp(finite(shot.rating, 3) / 5, 0, 1);
+        // No manual rating is supplied by the current Android scanner. Keep that component neutral
+        // rather than quietly assigning every unrated shot an above-neutral 3/5.
+        var qualityScore = clamp(finite(shot.rating, 2.5) / 5, 0, 1);
         // Missing black-frame measurements stay neutral; never treat unknown as clean footage.
         var blackScore = blackMeasured ? 1 - blackFrameRatio : 0.5;
         var objectScore = objectLabelSimilarity(profile.labels, shot.labels);
