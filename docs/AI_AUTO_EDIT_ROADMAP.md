@@ -93,6 +93,8 @@ Add automated tests for:
 
 - The planner now treats null, undefined and empty-string measurements as unavailable rather than numeric zero. This keeps missing brightness, contrast, motion, duration, rating and black-frame measurements from silently biasing ranking; unknown black-frame safety remains neutral.
 
+- The EDL builder now independently rejects missing/blank asset IDs and negative or invalid source ranges before creating timeline entries, even if a caller supplies a malformed ranked-shot list.
+
 ## Scope boundaries
 
 Drift 0.9.4 already contains a multi-track timeline and existing keyframe, stabilization, effects, transition, and export infrastructure. The AI integration should use those native capabilities rather than reimplement them. Availability in the upstream editor does not by itself prove that each tool is exposed, performant, or fully usable in this fork's Android UI.
