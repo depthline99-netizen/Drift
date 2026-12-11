@@ -45,7 +45,7 @@ function featureValues(shots, key, minValue) {
 }
 
 // referenceShots: [{duration, brightness, contrast, motion, labels?}]
-function createReferenceProfile(referenceShots) {
+function createReferenceProfile(referenceShots, referenceOnsets) {
     var shots = referenceShots || [];
     var durations = featureValues(shots, "duration", 0.05);
     if (!durations.length)
@@ -59,7 +59,8 @@ function createReferenceProfile(referenceShots) {
         brightness: mean(featureValues(shots, "brightness"), 0.5),
         contrast: mean(featureValues(shots, "contrast"), 0.5),
         motion: mean(featureValues(shots, "motion"), 0.0),
-        labels: referenceObjectLabels(shots)
+        labels: referenceObjectLabels(shots),
+        audioInterval: medianOnsetInterval(referenceOnsets || [])
     };
 }
 
@@ -83,6 +84,19 @@ function referenceObjectLabels(shots) {
     return Object.keys(counts).filter(function(label) { return counts[label] >= minimum; })
         .sort(function(a, b) { return counts[b] - counts[a] || a.localeCompare(b); })
         .slice(0, 8);
+}
+
+function medianOnsetInterval(onsets) {
+    var times = (onsets || []).map(function(item) {
+        return finite(item.seconds, NaN);
+    }).filter(function(value) { return isFinite(value) && value >= 0; }).sort(function(a, b) { return a - b; });
+    var intervals = [];
+    for (var i = 1; i < times.length; ++i) {
+        var gap = times[i] - times[i - 1];
+        if (gap >= 0.08 && gap <= 3.0)
+            intervals.push(gap);
+    }
+    return median(intervals, NaN);
 }
 
 function objectLabelSimilarity(referenceLabels, candidateLabels) {
@@ -139,10 +153,15 @@ function rankCandidates(profile, candidates, options) {
         // Missing black-frame measurements stay neutral; never treat unknown as clean footage.
         var blackScore = blackMeasured ? 1 - blackFrameRatio : 0.5;
         var objectScore = objectLabelSimilarity(profile.labels, shot.labels);
+        var candidateAudioInterval = finite(shot.audioInterval, NaN);
+        var audioMeasured = isFinite(profile.audioInterval) && isFinite(candidateAudioInterval);
+        var audioScore = audioMeasured
+            ? similarity(candidateAudioInterval, profile.audioInterval, Math.max(0.12, profile.audioInterval))
+            : 0.5;
 
         // Object labels add a modest subject-continuity signal. If the optional model is
         // unavailable, the neutral score keeps the existing visual ranking behaviour.
-        var score = 100 * (
+        var visualScore = (
             durationScore * 0.289
             + brightnessScore * 0.1445
             + contrastScore * 0.102
@@ -151,6 +170,9 @@ function rankCandidates(profile, candidates, options) {
             + blackScore * 0.1275
             + objectScore * 0.15
         );
+        // Audio contributes only when both the reference and this shot have enough
+        // detected onsets to measure a median onset interval.
+        var score = 100 * (audioMeasured ? visualScore * 0.9 + audioScore * 0.1 : visualScore);
         ranked.push({
             id: shot.id || (String(shot.assetId) + ":" + start.toFixed(3)),
             assetId: shot.assetId,
@@ -165,7 +187,9 @@ function rankCandidates(profile, candidates, options) {
                 motion: motionScore,
                 quality: qualityScore,
                 blackFrameSafety: blackScore,
-                objectLabels: objectScore
+                objectLabels: objectScore,
+                audioRhythm: audioScore,
+                audioMeasured: audioMeasured
             }
         });
     }
