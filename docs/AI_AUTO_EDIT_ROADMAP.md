@@ -66,12 +66,12 @@ Add automated tests for:
 ## Current status
 
 - Baseline Drift 0.9.4 Android workflow builds successfully on `base-v0.9.4`.
-- Added `src/qml/AutoEditPlanner.js`, registered in the QML module. It computes a reference profile from supplied shot measurements, ranks candidate shots with inspectable weighted scores, rejects malformed/black-heavy candidates, avoids reusing overlapping source intervals, and emits a non-destructive EDL object.
+- Added `src/qml/AutoEditPlanner.js`, registered in the QML module. It computes a reference profile from supplied shot measurements, ranks candidates with inspectable weighted scores, rejects malformed candidates and candidates where at least 80% of sampled frames are classified as full-frame black, avoids reusing overlapping source intervals, and emits a non-destructive EDL object. Ordinary dark-pixel content is not by itself grounds for rejection.
 - Added `src/qml/components/android/pages/AndroidAutoEditPage.qml` and exposed it as **AI Shot Planner** in Android More Tools for a selected video clip. The page runs the existing scene detector, feeds its measured shot duration/motion into the planner, and displays ranked shots plus a 20-second EDL preview.
 - The page supports a separately selected reference asset, sequential raw-footage analysis, duration/motion/brightness/contrast/near-black and full-frame black measurements, ranked EDL generation, and insertion as trimmed clips on a new video track.
 - The matching is descriptor-based, not semantic: it cannot yet understand people, objects, actions, narrative meaning, or cinematic style.
 - The new scene metrics and timeline insertion are committed, but the latest commits have not yet been compiled or tested on a device. The Android smoke workflow compiles native code only; the package workflow is required to produce an installable APK.
-- Remaining: add focused tests for the new metrics/planner/EDL path, regenerate stale Qt translation catalogs, validate Android compile and APK packaging, then test the complete workflow on-device.
+- Validation plan: defer test execution until the final validation pass, as requested. Before calling this complete, regenerate stale Qt translation catalogs, build and package the Android APK, install it, and verify reference analysis → raw-footage analysis → matching → timeline insertion → MP4 export on-device.
 
 ## Scope boundaries
 
