@@ -186,7 +186,10 @@ AndroidBottomSheet {
             rows: [
                 { id: "colorGrade", label: qsTr("Color Grade"),
                   detail: qsTr("Wheels, curves, HSL and finishing controls"),
-                  icon: Theme.icons.sun }
+                  icon: Theme.icons.sun },
+                { id: "keyframes", label: qsTr("Keyframe Editor"),
+                  detail: qsTr("Animate properties with keyframe lanes and curves"),
+                  icon: Theme.icons.chartLine }
             ]
         },
         {
@@ -378,6 +381,10 @@ AndroidBottomSheet {
         case "colorGrade":
             if (ShellBridge.main.editorPage)
                 ShellBridge.main.editorPage.openTool("colorGrade");
+            break;
+        case "keyframes":
+            if (ShellBridge.main.editorPage)
+                ShellBridge.main.editorPage.openTool("keyframes");
             break;
         case "selectMultiple":
             root.panel.multiSelectActive = true
