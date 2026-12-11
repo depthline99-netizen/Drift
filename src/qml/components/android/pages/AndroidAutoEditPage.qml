@@ -634,7 +634,7 @@ Item {
                         visible: Object.keys(parts).length > 0
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("Score details · duration %1 · brightness %2 · contrast %3 · motion %4 · unrated quality %5 · black safety %6 · objects %7 · audio rhythm %8")
+                        text: qsTr("Score details · duration %1 · brightness %2 · contrast %3 · motion %4 · unrated quality %5 · black safety %6 · objects %7 · audio rhythm %8 · reference timing %9")
                             .arg((Number(parts.duration || 0) * 100).toFixed(0))
                             .arg((Number(parts.brightness || 0) * 100).toFixed(0))
                             .arg((Number(parts.contrast || 0) * 100).toFixed(0))
@@ -643,6 +643,9 @@ Item {
                             .arg((Number(parts.blackFrameSafety || 0) * 100).toFixed(0))
                             .arg((Number(parts.objectLabels || 0) * 100).toFixed(0))
                             .arg(parts.audioMeasured ? (Number(parts.audioRhythm || 0) * 100).toFixed(0) : qsTr("not measured"))
+                            .arg(modelData.referenceDuration > 0
+                                ? (Number(modelData.durationMatchScore || 0) * 100).toFixed(0)
+                                : qsTr("not measured"))
                         color: Theme.c.androidToolPage.foregroundMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeXs
