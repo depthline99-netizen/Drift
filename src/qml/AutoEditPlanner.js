@@ -83,6 +83,10 @@ function rankCandidates(profile, candidates, options) {
         var blackFrameValue = Number(shot.blackFrameRatio);
         var blackMeasured = isFinite(blackFrameValue);
         var blackFrameRatio = blackMeasured ? clamp(blackFrameValue, 0, 1) : 0;
+        // Exclude only footage whose sampled frames are overwhelmingly full-frame black.
+        // A high pixel-level blackRatio alone is not enough: intentionally dark scenes remain eligible.
+        if (blackMeasured && blackFrameRatio >= 0.8)
+            continue;
         if (!shot.assetId || !isFinite(start) || !isFinite(end)
                 || start < 0 || end <= start || duration <= 0)
             continue;
