@@ -258,9 +258,58 @@ function buildEditDecisionList(rankedShots, options) {
     var selected = [];
     var used = {};
     var total = 0;
-    var shots = rankedShots || [];
+    // Work on a copy because each output cut can have a different reference duration.
+    var shots = (rankedShots || []).slice();
 
     for (var i = 0; i < shots.length && total < targetSeconds; ++i) {
+        var referenceDuration = referenceShotDurations.length
+            ? clamp(referenceShotDurations[selected.length % referenceShotDurations.length],
+                    minShot, maxShot)
+            : maxShot;
+
+        // When reference pacing is available, prefer a strong visual match that also
+        // contains enough source material for this particular cut length.
+        if (referenceShotDurations.length) {
+            var bestIndex = i;
+            var bestSelectionScore = -Infinity;
+            for (var candidateIndex = i; candidateIndex < shots.length; ++candidateIndex) {
+                var candidate = shots[candidateIndex];
+                if (!candidate || candidate.assetId === null || candidate.assetId === undefined
+                        || String(candidate.assetId).trim() === "")
+                    continue;
+                var candidateStart = finite(candidate.start, NaN);
+                var candidateEnd = finite(candidate.end, NaN);
+                if (!isFinite(candidateStart) || !isFinite(candidateEnd)
+                        || candidateStart < 0 || candidateEnd <= candidateStart)
+                    continue;
+                var candidateKey = String(candidate.assetId);
+                var candidateIntervals = used[candidateKey] || [];
+                var candidateOverlaps = false;
+                for (var intervalIndex = 0; intervalIndex < candidateIntervals.length; ++intervalIndex) {
+                    if (candidateStart < candidateIntervals[intervalIndex].end + gap
+                            && candidateEnd > candidateIntervals[intervalIndex].start - gap) {
+                        candidateOverlaps = true;
+                        break;
+                    }
+                }
+                if (candidateOverlaps)
+                    continue;
+                var candidateAvailable = candidateEnd - candidateStart;
+                var durationAvailability = clamp(candidateAvailable / referenceDuration, 0, 1);
+                var selectionScore = finite(candidate.score, 0) * 0.85
+                    + durationAvailability * 15;
+                if (selectionScore > bestSelectionScore) {
+                    bestSelectionScore = selectionScore;
+                    bestIndex = candidateIndex;
+                }
+            }
+            if (bestIndex !== i) {
+                var swap = shots[i];
+                shots[i] = shots[bestIndex];
+                shots[bestIndex] = swap;
+            }
+        }
+
         var shot = shots[i];
         if (!shot || shot.assetId === null || shot.assetId === undefined
                 || String(shot.assetId).trim() === "")
@@ -286,10 +335,7 @@ function buildEditDecisionList(rankedShots, options) {
         var available = end - start;
         // Follow the reference's original shot-length sequence where possible,
         // while respecting the user's target and the source scene's available range.
-        var referenceDuration = referenceShotDurations.length
-            ? referenceShotDurations[selected.length % referenceShotDurations.length]
-            : maxShot;
-        var desiredTake = clamp(referenceDuration, minShot, maxShot);
+        var desiredTake = referenceDuration;
         var take = Math.min(available, maxShot, remaining, desiredTake);
         if (take < minShot && remaining > minShot)
             continue;
