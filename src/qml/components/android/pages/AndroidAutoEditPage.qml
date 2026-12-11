@@ -110,7 +110,7 @@ Item {
             maxShotSeconds: 4
         })
         message = editPlan.valid
-            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using duration, motion, brightness and contrast; near-black frames are scored separately. Inspect before editing.")
+            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using duration, motion, brightness and contrast; predominantly full-frame-black shots are excluded. Inspect before editing.")
                 .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
             : (editPlan.warning || qsTr("No usable raw-footage shots matched the reference measurements."))
     }
@@ -398,7 +398,7 @@ Item {
             Text {
                 width: body.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Current status: reference-to-footage rough-cut matching now uses measured shot duration, motion, brightness, contrast and a separate full-frame black-frame ratio, and can add trimmed clips to a new timeline track. Semantic visual-style matching and final automatic export are not implemented yet.")
+                text: qsTr("Current status: reference-to-footage rough-cut matching uses measured shot duration, motion, brightness and contrast; it excludes footage with at least 80% full-frame-black samples and can add trimmed clips to a new timeline track. Semantic visual-style matching and final automatic export are not implemented yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
