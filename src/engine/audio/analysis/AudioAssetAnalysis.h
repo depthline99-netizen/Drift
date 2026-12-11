@@ -16,7 +16,7 @@ struct AudioAssetAnalysis
 {
     static constexpr int kSampleRate = 22050;
     static constexpr int kBlockFrames = 4096;
-    static constexpr double kMaximumDurationSeconds = 600.0;
+    static constexpr double kMaximumDurationSeconds = 300.0;
 
     // Returns false for missing audio, decode errors, cancellation, or unsupported duration.
     // Progress is called with [0, 1]; returning false requests cancellation.
