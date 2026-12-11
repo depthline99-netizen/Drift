@@ -192,7 +192,10 @@ AndroidBottomSheet {
                   icon: Theme.icons.slidersHorizontal },
                 { id: "tracking", label: qsTr("Motion Tracking"),
                   detail: qsTr("Track points and attach clips to moving objects"),
-                  icon: Theme.icons.slidersHorizontal }
+                  icon: Theme.icons.slidersHorizontal },
+                { id: "stabilize", label: qsTr("Stabilize"),
+                  detail: qsTr("Reduce camera shake or animate stabilization"),
+                  icon: Theme.icons.activity }
             ]
         },
         {
@@ -260,6 +263,7 @@ AndroidBottomSheet {
     function rowVisible(id) {
         switch (id) {
         case "autoEdit":
+        case "stabilize":
             return root.hasSelection && root.clipInfo.kind === "video"
         case "selectMultiple":
             return root.hasSelection && !!root.panel && root.panel.multiSelectActive === false
@@ -392,6 +396,10 @@ AndroidBottomSheet {
         case "tracking":
             if (ShellBridge.main.editorPage)
                 ShellBridge.main.editorPage.openTool("tracking");
+            break;
+        case "stabilize":
+            if (ShellBridge.main.editorPage)
+                ShellBridge.main.editorPage.openTool("stabilize");
             break;
         case "selectMultiple":
             root.panel.multiSelectActive = true
