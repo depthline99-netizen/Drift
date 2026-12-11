@@ -59,6 +59,8 @@ Item {
                      showRangeBar: true, needsClip: true },
         "adjust": { url: "pages/AndroidAdjustPage.qml", title: qsTr("Adjust"), editLabel: qsTr("Adjust"),
                     showRangeBar: true, needsClip: true },
+        "colorGrade": { url: "pages/AndroidColorGradePage.qml", title: qsTr("Color Grade"),
+                        editLabel: qsTr("Color Grade"), showRangeBar: false, needsClip: false },
         "audio": { url: "pages/AndroidVolumePage.qml", title: qsTr("Volume"), editLabel: qsTr("Volume"),
                    showRangeBar: true, needsClip: true },
         "mixer": { url: "pages/AndroidMixerPage.qml", title: qsTr("Audio Mixer"),
