@@ -18,6 +18,7 @@ Item {
     property bool batchScanning: false
     property bool batchCancelRequested: false
     property int batchIndex: 0
+    property int batchFailedCount: 0
     property var batchQueue: []
     property var batchResults: []
     property var referenceShots: []
@@ -40,6 +41,7 @@ Item {
         batchCancelRequested = false
         batchQueue = referenceAssets.filter(function(asset) { return asset.id !== selectedReferenceAssetId })
         batchResults = []
+        batchFailedCount = 0
         batchIndex = 0
         if (batchQueue.length === 0) {
             message = qsTr("Import at least one raw-footage video besides the reference.")
@@ -58,8 +60,11 @@ Item {
         }
         if (batchIndex >= batchQueue.length) {
             batchScanning = false
-            message = qsTr("Raw-footage analysis complete: %1 of %2 videos analysed.")
-                .arg(batchResults.length).arg(batchQueue.length)
+            message = batchFailedCount > 0
+                ? qsTr("Raw-footage analysis complete: %1 succeeded, %2 failed, out of %3 videos.")
+                    .arg(batchResults.length).arg(batchFailedCount).arg(batchQueue.length)
+                : qsTr("Raw-footage analysis complete: all %1 videos analysed successfully.")
+                    .arg(batchResults.length)
             return
         }
         message = qsTr("Analysing raw footage %1 of %2: %3")
@@ -224,6 +229,7 @@ Item {
             } else if (ok && root.hasScenesForSelection)
                 root.message = qsTr("Found %1 shots. Generate a rough-cut plan next.").arg(root.scenes.length)
             else if (!ok && root.batchScanning) {
+                root.batchFailedCount += 1
                 root.message = qsTr("A footage scan failed; continuing with the next video.")
                 root.batchIndex += 1
                 root.scanNextBatchAsset()
