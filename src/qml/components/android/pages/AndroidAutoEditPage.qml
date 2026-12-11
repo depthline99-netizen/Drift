@@ -393,7 +393,7 @@ Item {
                 model: root.referenceAssets
                 textRole: "name"
                 valueRole: "id"
-                enabled: !root.batchScanning
+                enabled: !root.batchScanning && !EditorState.scenes.audioAnalyzing
                 onActivated: index => {
                     root.selectedReferenceAssetId = root.referenceAssets[index].id
                     root.referenceShots = []
@@ -409,7 +409,8 @@ Item {
             Button {
                 width: parent.width
                 text: EditorState.scenes.detecting ? qsTr("Analyzing…") : qsTr("1 · Analyze reference video")
-                enabled: !EditorState.scenes.detecting && root.selectedReferenceAssetId !== ""
+                enabled: !EditorState.scenes.detecting && !EditorState.scenes.audioAnalyzing
+                    && root.selectedReferenceAssetId !== ""
                 onClicked: {
                     root.rankedShots = []
                     root.editPlan = ({})
