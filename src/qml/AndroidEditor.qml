@@ -116,7 +116,7 @@ Item {
         "details": { url: "pages/AndroidDetailsPage.qml", title: qsTr("Details"),
                      editLabel: qsTr("Details"), showRangeBar: false, needsClip: true },
         "autoEdit": { url: "pages/AndroidAutoEditPage.qml", title: qsTr("AI Shot Planner"),
-                      editLabel: qsTr("AI Shot Planner"), showRangeBar: false, needsClip: true },
+                      editLabel: qsTr("AI Shot Planner"), showRangeBar: false, needsClip: false },
         "mask": { url: "pages/AndroidMaskPage.qml", title: qsTr("Mask"),
                   editLabel: qsTr("Add mask"), showRangeBar: true, addPage: true, needsClip: true }
     })
