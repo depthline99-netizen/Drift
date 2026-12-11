@@ -182,6 +182,14 @@ AndroidBottomSheet {
             ]
         },
         {
+            title: qsTr("Video"),
+            rows: [
+                { id: "colorGrade", label: qsTr("Color Grade"),
+                  detail: qsTr("Wheels, curves, HSL and finishing controls"),
+                  icon: Theme.icons.sun }
+            ]
+        },
+        {
             title: qsTr("Audio"),
             rows: [
                 { id: "mixer", label: qsTr("Audio Mixer"),
@@ -366,6 +374,10 @@ AndroidBottomSheet {
         case "mixer":
             if (ShellBridge.main.editorPage)
                 ShellBridge.main.editorPage.openTool("mixer");
+            break;
+        case "colorGrade":
+            if (ShellBridge.main.editorPage)
+                ShellBridge.main.editorPage.openTool("colorGrade");
             break;
         case "selectMultiple":
             root.panel.multiSelectActive = true
