@@ -166,6 +166,10 @@ void SceneDetectController::detectAsset(const QString &assetId, double minSceneS
         m_app->setLastMessage(tr("Already looking for scenes"), QStringLiteral("warning"));
         return;
     }
+    if (m_audioAssetCancel) {
+        m_app->setLastMessage(tr("Wait for audio analysis to finish first"), QStringLiteral("warning"));
+        return;
+    }
     const drift::MediaAsset *asset = m_app->m_project.asset(assetId);
     if (!asset || asset->kind != drift::MediaKind::Video || asset->path.isEmpty()
         || asset->durationUs <= 0) {
@@ -225,6 +229,10 @@ void SceneDetectController::detectAsset(const QString &assetId, double minSceneS
 
 void SceneDetectController::analyzeAssetAudio(const QString &assetId)
 {
+    if (m_sceneDetecting) {
+        m_app->setLastMessage(tr("Wait for video analysis to finish first"), QStringLiteral("warning"));
+        return;
+    }
     if (m_audioAssetCancel) {
         m_app->setLastMessage(tr("Audio analysis is already running"), QStringLiteral("warning"));
         return;
@@ -436,6 +444,10 @@ void SceneDetectController::detectSource(
 void SceneDetectController::detect(int trackIndex, int clipIndex, bool withObjects,
                                    double minSceneSeconds)
 {
+    if (m_audioAssetCancel) {
+        m_app->setLastMessage(tr("Wait for audio analysis to finish first"), QStringLiteral("warning"));
+        return;
+    }
     if (m_sceneDetecting) {
         m_app->setLastMessage(tr("Already looking for scenes"), QStringLiteral("warning"));
         return;
