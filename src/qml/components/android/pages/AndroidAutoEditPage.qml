@@ -130,6 +130,33 @@ Item {
         return Planner.median(gaps, NaN)
     }
 
+    function candidateAudioBeats(assetId, start, end) {
+        for (var i = 0; i < batchAudioResults.length; ++i) {
+            var result = batchAudioResults[i]
+            if (result.assetId !== assetId || !result.beats)
+                continue
+            return result.beats.map(function(value) { return Number(value) })
+                .filter(function(value) { return isFinite(value) && value >= start && value <= end })
+        }
+        return []
+    }
+
+    function referenceBeatPeriod() {
+        if (!referenceAudioAnalysis || !referenceAudioAnalysis.beats
+                || referenceAudioAnalysis.beats.length < 2)
+            return NaN
+        var beats = referenceAudioAnalysis.beats.map(function(value) { return Number(value) })
+            .filter(function(value) { return isFinite(value) })
+            .sort(function(a, b) { return a - b })
+        var intervals = []
+        for (var i = 1; i < beats.length; ++i) {
+            var gap = beats[i] - beats[i - 1]
+            if (gap >= 0.25 && gap <= 1.5)
+                intervals.push(gap)
+        }
+        return Planner.median(intervals, NaN)
+    }
+
     function generateReferenceMatch() {
         if (referenceShots.length === 0 || batchResults.length === 0) {
             message = qsTr("Analyse the reference and raw footage first.")
@@ -173,7 +200,8 @@ Item {
                     blackRatio: Number(scene.blackRatio),
                     blackFrameRatio: Number(scene.blackFrameRatio),
                     labels: scene.labels || [],
-                    audioInterval: candidateAudioInterval(footage.assetId, start, end)
+                    audioInterval: candidateAudioInterval(footage.assetId, start, end),
+                    audioBeats: candidateAudioBeats(footage.assetId, start, end)
                 })
             }
         }
@@ -182,7 +210,8 @@ Item {
         editPlan = Planner.buildEditDecisionList(rankedShots, {
             targetSeconds: 20,
             minShotSeconds: 0.5,
-            maxShotSeconds: 4
+            maxShotSeconds: 4,
+            referenceBeatPeriod: referenceBeatPeriod()
         })
         message = editPlan.valid
             ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using shot duration, motion, brightness, contrast, black-frame safety, optional object labels and audio onset rhythm when measurable. Inspect before editing.")
@@ -559,12 +588,13 @@ Item {
                     Text {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("%1. Source %2 · %3–%4s · match %5/100")
+                        text: qsTr("%1. Source %2 · %3–%4s · match %5/100%6")
                             .arg(modelData.order + 1)
                             .arg(modelData.assetId)
                             .arg(modelData.sourceIn.toFixed(2))
                             .arg(modelData.sourceOut.toFixed(2))
                             .arg(Number(modelData.matchScore || 0).toFixed(1))
+                            .arg(modelData.beatAligned ? qsTr(" · beat-aligned") : "")
                         color: Theme.c.androidToolPage.foregroundMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
