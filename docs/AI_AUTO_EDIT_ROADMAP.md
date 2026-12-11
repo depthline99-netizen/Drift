@@ -76,3 +76,8 @@ Add automated tests for:
 ## Scope boundaries
 
 Drift 0.9.4 already contains a multi-track timeline and existing keyframe, stabilization, effects, transition, and export infrastructure. The AI integration should use those native capabilities rather than reimplement them. Availability in the upstream editor does not by itself prove that each tool is exposed, performant, or fully usable in this fork's Android UI.
+
+
+## CI validation
+
+This branch is being checked through the repository's pull-request test workflow. A passing test run validates the source at the pull-request head; it does not replace an Android APK package build or on-device verification.
