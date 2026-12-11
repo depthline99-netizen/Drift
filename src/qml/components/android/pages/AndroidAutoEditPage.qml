@@ -330,8 +330,9 @@ Item {
                 visible: root.batchResults.length > 0
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Raw footage analysed: %1 videos · %2 detected shots")
+                text: qsTr("Raw footage analysed: %1 succeeded · %2 failed · %3 detected shots")
                     .arg(root.batchResults.length)
+                    .arg(root.batchFailedCount)
                     .arg(root.batchResults.reduce(function(total, item) { return total + item.scenes.length }, 0))
                 color: Theme.c.androidToolPage.foreground
                 font.family: Theme.fontFamily
