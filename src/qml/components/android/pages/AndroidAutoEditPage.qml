@@ -516,7 +516,7 @@ Item {
                 onClicked: root.cancelBatchAnalysis()
             }
             Text {
-                visible: root.batchResults.length > 0
+                visible: root.batchResults.length > 0 || root.batchFailedCount > 0
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: qsTr("Raw footage analysed: %1 succeeded · %2 failed · %3 detected shots")
