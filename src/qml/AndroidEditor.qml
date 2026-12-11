@@ -63,6 +63,8 @@ Item {
                         editLabel: qsTr("Color Grade"), showRangeBar: false, needsClip: false },
         "keyframes": { url: "pages/AndroidKeyframesPage.qml", title: qsTr("Keyframe Editor"),
                        editLabel: qsTr("Keyframes"), showRangeBar: true, needsClip: true },
+        "tracking": { url: "pages/AndroidTrackingPage.qml", title: qsTr("Motion Tracking"),
+                      editLabel: qsTr("Motion Tracking"), showRangeBar: false, needsClip: false },
         "audio": { url: "pages/AndroidVolumePage.qml", title: qsTr("Volume"), editLabel: qsTr("Volume"),
                    showRangeBar: true, needsClip: true },
         "mixer": { url: "pages/AndroidMixerPage.qml", title: qsTr("Audio Mixer"),
