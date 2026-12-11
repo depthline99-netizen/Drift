@@ -203,8 +203,8 @@ Item {
                     end: end,
                     duration: Number(scene.duration) || end - start,
                     motion: measuredValue(scene.motion),
-                    brightness: Number(scene.brightness),
-                    contrast: Number(scene.contrast),
+                    brightness: measuredValue(scene.brightness),
+                    contrast: measuredValue(scene.contrast),
                     blackRatio: measuredValue(scene.blackRatio),
                     blackFrameRatio: measuredValue(scene.blackFrameRatio),
                     labels: scene.labels || [],
@@ -272,8 +272,8 @@ Item {
                 end: end,
                 duration: duration,
                 motion: measuredValue(row.motion),
-                brightness: Number(row.brightness),
-                contrast: Number(row.contrast),
+                brightness: measuredValue(row.brightness),
+                contrast: measuredValue(row.contrast),
                 blackRatio: measuredValue(row.blackRatio),
                 blackFrameRatio: blackFrameRatio
             })
