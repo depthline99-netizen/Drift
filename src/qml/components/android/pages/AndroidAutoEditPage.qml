@@ -185,7 +185,7 @@ Item {
             maxShotSeconds: 4
         })
         message = editPlan.valid
-            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using shot duration, motion, brightness, contrast, black-frame safety and (when available) detected object labels. Inspect before editing.")
+            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using shot duration, motion, brightness, contrast, black-frame safety, optional object labels and audio onset rhythm when measurable. Inspect before editing.")
                 .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
             : (editPlan.warning || qsTr("No usable raw-footage shots matched the reference measurements."))
     }
@@ -401,7 +401,8 @@ Item {
                 text: EditorState.scenes.audioAnalyzing
                     ? qsTr("Analyzing reference audio…")
                     : qsTr("1b · Analyze reference audio rhythm")
-                enabled: !EditorState.scenes.audioAnalyzing && root.selectedReferenceAssetId !== ""
+                enabled: !EditorState.scenes.audioAnalyzing && !EditorState.scenes.detecting
+                    && !root.batchScanning && root.selectedReferenceAssetId !== ""
                 onClicked: {
                     root.referenceAudioAnalysis = null
                     root.message = qsTr("Analyzing reference audio for beats and onsets…")
