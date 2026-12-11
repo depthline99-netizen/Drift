@@ -223,7 +223,8 @@ function buildEditDecisionList(rankedShots, options) {
             sourceIn: start,
             sourceOut: start + take,
             duration: take,
-            matchScore: shot.score
+            matchScore: shot.score,
+            matchScoreParts: shot.scoreParts || ({})
         };
         selected.push(clip);
         intervals.push({ start: start, end: start + take });
