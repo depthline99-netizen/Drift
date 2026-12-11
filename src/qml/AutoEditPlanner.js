@@ -430,6 +430,7 @@ function buildEditDecisionList(rankedShots, options) {
                 : 0,
             referenceStyleScore: referenceProfile
                 ? referenceShotStyleScore(shot, referenceProfile) : 0,
+            referenceStyleMeasured: !!referenceProfile,
             beatAligned: beatAligned,
             matchScore: shot.score,
             matchScoreParts: shot.scoreParts || ({})
