@@ -66,7 +66,6 @@ Item {
             return
         }
         if (batchIndex >= batchQueue.length) {
-            batchScanning = false
             message = batchFailedCount > 0
                 ? qsTr("Raw-footage analysis complete: %1 succeeded, %2 failed, out of %3 videos.")
                     .arg(batchResults.length).arg(batchFailedCount).arg(batchQueue.length)
@@ -263,29 +262,25 @@ Item {
     Connections {
         target: EditorState.scenes
         function onAssetAudioAnalysisFinished(assetId, onsets, beats, bpm, confidence, ok, error) {
-            if (assetId !== root.selectedReferenceAssetId)
-                return
-            if (ok) {
-                if (root.batchAudioScanning && root.audioBatchIndex < root.batchQueue.length
-                        && assetId === root.batchQueue[root.audioBatchIndex].id) {
+            if (root.batchAudioScanning && root.audioBatchIndex < root.batchQueue.length
+                    && assetId === root.batchQueue[root.audioBatchIndex].id) {
+                if (ok) {
                     root.batchAudioResults = root.batchAudioResults.concat([{
                         assetId: assetId, onsets: onsets, beats: beats, bpm: bpm, confidence: confidence
                     }])
-                    root.audioBatchIndex += 1
-                    root.scanNextAudioAsset()
-                    return
                 }
-                if (assetId !== root.selectedReferenceAssetId)
-                    return
+                root.audioBatchIndex += 1
+                root.scanNextAudioAsset()
+                return
+            }
+            if (assetId !== root.selectedReferenceAssetId)
+                return
+            if (ok) {
                 root.referenceAudioAnalysis = {
                     onsets: onsets, beats: beats, bpm: bpm, confidence: confidence
                 }
                 root.message = qsTr("Reference audio rhythm measured.")
-            } else if (root.batchAudioScanning && root.audioBatchIndex < root.batchQueue.length
-                       && assetId === root.batchQueue[root.audioBatchIndex].id) {
-                root.audioBatchIndex += 1
-                root.scanNextAudioAsset()
-            } else if (assetId === root.selectedReferenceAssetId) {
+            } else {
                 root.message = error || qsTr("Reference audio analysis failed.")
             }
         }
