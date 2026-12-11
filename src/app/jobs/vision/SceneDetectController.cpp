@@ -285,9 +285,17 @@ void SceneDetectController::analyzeAssetAudio(const QString &assetId)
         }
         if (!self)
             return;
-        QMetaObject::invokeMethod(self, [self, assetId, generation, onsets, beats, analysis, ok, error]() {
+        QMetaObject::invokeMethod(self, [self, assetId, generation, cancel, onsets, beats, analysis, ok, error]() mutable {
             if (!self || generation != self->m_audioGeneration)
                 return;
+            // Honour a cancellation requested after the worker finished decoding but before
+            // this queued completion reaches the controller thread.
+            if (cancel->loadRelaxed() != 0) {
+                ok = false;
+                error = QStringLiteral("Audio analysis cancelled.");
+                onsets.clear();
+                beats.clear();
+            }
             self->m_audioAssetCancel.clear();
             self->m_audioAnalyzing = false;
             self->m_audioProgress = ok ? 1.0 : 0.0;
