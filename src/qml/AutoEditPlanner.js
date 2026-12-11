@@ -204,6 +204,25 @@ function rankCandidates(profile, candidates, options) {
 // The output is an editable EDL; callers must map it to native timeline clips.
 function buildEditDecisionList(rankedShots, options) {
     var opts = options || {};
+    var referenceBeatPeriod = finite(opts.referenceBeatPeriod, NaN);
+    var beatAlignmentEnabled = isFinite(referenceBeatPeriod)
+        && referenceBeatPeriod >= 0.25 && referenceBeatPeriod <= 1.5;
+
+    function nearestBeat(beats, target, low, high, tolerance) {
+        var best = NaN;
+        var distance = tolerance;
+        for (var b = 0; b < (beats || []).length; ++b) {
+            var beat = finite(beats[b], NaN);
+            if (!isFinite(beat) || beat < low || beat > high)
+                continue;
+            var delta = Math.abs(beat - target);
+            if (delta <= distance) {
+                distance = delta;
+                best = beat;
+            }
+        }
+        return best;
+    }
     var targetSeconds = finite(opts.targetSeconds, 30);
     var minShot = Math.max(0.25, finite(opts.minShotSeconds, 0.75));
     var maxShot = Math.max(minShot, finite(opts.maxShotSeconds, 6));
@@ -246,17 +265,46 @@ function buildEditDecisionList(rankedShots, options) {
         if (take <= 0)
             continue;
 
+        var sourceIn = start;
+        var sourceOut = start + take;
+        var beatAligned = false;
+        var candidateBeats = shot.audioBeats || [];
+        if (beatAlignmentEnabled && candidateBeats.length >= 2) {
+            var snappedIn = nearestBeat(candidateBeats, start + referenceBeatPeriod * 0.5,
+                                        start, Math.min(end, start + referenceBeatPeriod * 1.5),
+                                        referenceBeatPeriod * 0.5);
+            if (isFinite(snappedIn)) {
+                var beatCount = Math.max(1, Math.round(take / referenceBeatPeriod));
+                var desiredOut = snappedIn + beatCount * referenceBeatPeriod;
+                var snappedOut = nearestBeat(candidateBeats, desiredOut,
+                                             snappedIn + minShot,
+                                             Math.min(end, snappedIn + maxShot),
+                                             referenceBeatPeriod * 0.45);
+                if (isFinite(snappedOut) && snappedOut - snappedIn <= remaining + 0.001) {
+                    sourceIn = snappedIn;
+                    sourceOut = snappedOut;
+                    take = sourceOut - sourceIn;
+                    beatAligned = take >= minShot && take <= maxShot + 0.001;
+                }
+            }
+        }
+        if (take < minShot && remaining > minShot)
+            continue;
+        if (take <= 0)
+            continue;
+
         var clip = {
             order: selected.length,
             assetId: shot.assetId,
-            sourceIn: start,
-            sourceOut: start + take,
+            sourceIn: sourceIn,
+            sourceOut: sourceOut,
             duration: take,
+            beatAligned: beatAligned,
             matchScore: shot.score,
             matchScoreParts: shot.scoreParts || ({})
         };
         selected.push(clip);
-        intervals.push({ start: start, end: start + take });
+        intervals.push({ start: sourceIn, end: sourceOut });
         used[key] = intervals;
         total += take;
     }
