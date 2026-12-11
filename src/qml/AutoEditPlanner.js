@@ -194,10 +194,13 @@ function buildEditDecisionList(rankedShots, options) {
 
     for (var i = 0; i < shots.length && total < targetSeconds; ++i) {
         var shot = shots[i];
+        if (!shot || shot.assetId === null || shot.assetId === undefined
+                || String(shot.assetId).trim() === "")
+            continue;
         var key = String(shot.assetId);
         var start = finite(shot.start, NaN);
         var end = finite(shot.end, NaN);
-        if (!key || !isFinite(start) || !isFinite(end) || end <= start)
+        if (!isFinite(start) || !isFinite(end) || start < 0 || end <= start)
             continue;
 
         var intervals = used[key] || [];
