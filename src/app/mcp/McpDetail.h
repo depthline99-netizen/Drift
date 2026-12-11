@@ -133,6 +133,7 @@ inline QVariantList sceneRowsFromAnalysis(const drift::SceneAnalysis &analysis)
             {QStringLiteral("brightness"), scene.brightness},
             {QStringLiteral("contrast"), scene.contrast},
             {QStringLiteral("blackRatio"), scene.blackRatio},
+            {QStringLiteral("blackFrameRatio"), scene.blackFrameRatio},
             {QStringLiteral("loudness"), scene.loudness},
             {QStringLiteral("objects"), scene.objects},
             {QStringLiteral("score"), scene.score},
