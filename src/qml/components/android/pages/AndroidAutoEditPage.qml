@@ -135,6 +135,7 @@ Item {
         // Scene detection supplies measured brightness, contrast and near-black ratio
         // alongside duration and motion. These are visual statistics, not semantic labels.
         var candidates = []
+        var blackRejected = 0
         var assetId = EditorState.scenes.clipId
         for (var i = 0; i < scenes.length; ++i) {
             var row = scenes[i]
@@ -142,6 +143,13 @@ Item {
             var end = Number(row.sourceEnd)
             if (!isFinite(start) || !isFinite(end) || end <= start)
                 continue
+            var blackFrameRatio = Number(row.blackFrameRatio)
+            // Keep unknown measurements and naturally dark scenes; reject only clips
+            // whose sampled frames are predominantly classified as full-frame black.
+            if (isFinite(blackFrameRatio) && blackFrameRatio >= 0.8) {
+                blackRejected += 1
+                continue
+            }
             var duration = Number(row.duration) || (end - start)
             candidates.push({
                 id: String(i),
@@ -153,7 +161,7 @@ Item {
                 brightness: Number(row.brightness),
                 contrast: Number(row.contrast),
                 blackRatio: Number(row.blackRatio),
-                blackFrameRatio: Number(row.blackFrameRatio)
+                blackFrameRatio: blackFrameRatio
             })
         }
 
@@ -166,9 +174,14 @@ Item {
             maxShotSeconds: 4
         })
         message = editPlan.valid
-            ? qsTr("Preview ready: %1 segments · %2 seconds. This is not an AI reference match.")
-                .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
-            : (editPlan.warning || qsTr("No usable shots were found."))
+            ? (blackRejected > 0
+                ? qsTr("Preview ready: %1 segments · %2 seconds. Excluded %3 predominantly black shots; this is not an AI reference match.")
+                    .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1)).arg(blackRejected)
+                : qsTr("Preview ready: %1 segments · %2 seconds. This is not an AI reference match.")
+                    .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1)))
+            : (blackRejected > 0
+                ? qsTr("No usable shots remain after excluding %1 predominantly black shots.").arg(blackRejected)
+                : (editPlan.warning || qsTr("No usable shots were found.")))
     }
 
     Connections {
