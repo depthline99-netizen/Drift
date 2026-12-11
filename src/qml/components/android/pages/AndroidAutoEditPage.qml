@@ -631,7 +631,7 @@ Item {
                                 : qsTr("cut %1s").arg(modelData.duration.toFixed(2)))
                             .arg(Number(modelData.matchScore || 0).toFixed(1))
                             .arg(modelData.beatAligned ? qsTr(" · beat-aligned") : "")
-                            .arg(modelData.referenceStyleScore > 0
+                            .arg(modelData.referenceStyleMeasured
                                 ? qsTr(" · sequence look %1").arg((modelData.referenceStyleScore * 100).toFixed(0))
                                 : "")
                         color: Theme.c.androidToolPage.foregroundMuted
