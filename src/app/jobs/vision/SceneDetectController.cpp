@@ -113,6 +113,9 @@ void SceneDetectController::analyzeAssetAudio(const QString &assetId)
     }
 
     m_audioAssetCancel = QSharedPointer<QAtomicInt>::create(0);
+    m_audioAnalyzing = true;
+    m_audioProgress = 0.0;
+    emit audioAnalysisProgressChanged();
     const auto cancel = m_audioAssetCancel;
     const quint64 generation = ++m_audioGeneration;
     const QString path = asset->path;
@@ -123,15 +126,16 @@ void SceneDetectController::analyzeAssetAudio(const QString &assetId)
         QString error;
         const bool ok = drift::AudioAssetAnalysis::analyzeFile(
             path, duration, cancel.data(),
-            [self, generation](double fraction) {
-                if (!self)
+            [self, generation, cancel](double fraction) {
+                if (!self || cancel->loadRelaxed() != 0)
                     return false;
                 QMetaObject::invokeMethod(self, [self, generation, fraction]() {
-                    if (self && generation == self->m_audioGeneration)
-                        self->m_app->setLastMessage(
-                            QObject::tr("Analysing source audio: %1%").arg(qRound(fraction * 100)));
+                    if (self && generation == self->m_audioGeneration) {
+                        self->m_audioProgress = fraction;
+                        emit self->audioAnalysisProgressChanged();
+                    }
                 }, Qt::QueuedConnection);
-                return self && cancel; // cancellation is checked by the worker's atomic flag
+                return cancel->loadRelaxed() == 0;
             }, &analysis, &error);
         QVariantList onsets;
         QVariantList beats;
@@ -148,6 +152,9 @@ void SceneDetectController::analyzeAssetAudio(const QString &assetId)
             if (!self || generation != self->m_audioGeneration)
                 return;
             self->m_audioAssetCancel.clear();
+            self->m_audioAnalyzing = false;
+            self->m_audioProgress = ok ? 1.0 : 0.0;
+            emit self->audioAnalysisProgressChanged();
             self->emit assetAudioAnalysisFinished(assetId, onsets, beats, analysis.bpm,
                                                   analysis.confidence, ok, error);
         }, Qt::QueuedConnection);
