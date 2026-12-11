@@ -152,7 +152,8 @@ Item {
                 motion: Number(row.motion) || 0,
                 brightness: Number(row.brightness),
                 contrast: Number(row.contrast),
-                blackRatio: Number(row.blackRatio)
+                blackRatio: Number(row.blackRatio),
+                blackFrameRatio: Number(row.blackFrameRatio)
             })
         }
 
@@ -397,7 +398,7 @@ Item {
             Text {
                 width: body.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Current status: reference-to-footage rough-cut matching now uses measured shot duration, motion, brightness, contrast and near-black pixel ratio, and can add trimmed clips to a new timeline track. Semantic visual-style matching, full-frame black-frame detection and final automatic export are not implemented yet.")
+                text: qsTr("Current status: reference-to-footage rough-cut matching now uses measured shot duration, motion, brightness, contrast and a separate full-frame black-frame ratio, and can add trimmed clips to a new timeline track. Semantic visual-style matching and final automatic export are not implemented yet.")
                 color: Theme.c.androidToolPage.foregroundMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
