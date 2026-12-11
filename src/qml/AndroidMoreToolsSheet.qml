@@ -189,7 +189,7 @@ AndroidBottomSheet {
                   icon: Theme.icons.sun },
                 { id: "keyframes", label: qsTr("Keyframe Editor"),
                   detail: qsTr("Animate properties with keyframe lanes and curves"),
-                  icon: Theme.icons.chartLine }
+                  icon: Theme.icons.slidersHorizontal }
             ]
         },
         {
