@@ -97,7 +97,8 @@ Item {
                     motion: Number(scene.motion) || 0,
                     brightness: Number(scene.brightness),
                     contrast: Number(scene.contrast),
-                    blackRatio: Number(scene.blackRatio)
+                    blackRatio: Number(scene.blackRatio),
+                    blackFrameRatio: Number(scene.blackFrameRatio)
                 })
             }
         }
@@ -109,7 +110,7 @@ Item {
             maxShotSeconds: 4
         })
         message = editPlan.valid
-            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using measured duration, motion, brightness, contrast and near-black ratio; inspect before editing.")
+            ? qsTr("Reference-guided rough cut: %1 segments · %2 seconds. Matched using duration, motion, brightness and contrast; near-black frames are scored separately. Inspect before editing.")
                 .arg(editPlan.clips.length).arg(editPlan.actualSeconds.toFixed(1))
             : (editPlan.warning || qsTr("No usable raw-footage shots matched the reference measurements."))
     }
