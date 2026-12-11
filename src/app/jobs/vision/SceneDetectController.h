@@ -31,6 +31,8 @@ class SceneDetectController : public QObject
     Q_PROPERTY(bool detecting READ detecting NOTIFY detectingChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(bool audioAnalyzing READ audioAnalyzing NOTIFY audioAnalysisProgressChanged)
+    Q_PROPERTY(double audioProgress READ audioProgress NOTIFY audioAnalysisProgressChanged)
 
 public:
     explicit SceneDetectController(AppController *app, QObject *parent = nullptr);
@@ -44,6 +46,8 @@ public:
     bool detecting() const { return m_sceneDetecting; }
     double progress() const { return m_sceneDetectProgress; }
     QString status() const { return m_sceneDetectStatus; }
+    bool audioAnalyzing() const { return m_audioAnalyzing; }
+    double audioProgress() const { return m_audioProgress; }
 
     // Finds the shot boundaries in a clip's source range. Runs off the GUI thread; the
     // result lands in `list` and in the on-disk cache, never in the project. A cached
@@ -108,6 +112,7 @@ signals:
     void progressChanged();
     void statusChanged();
     void finished(bool ok, const QString &message);
+    void audioAnalysisProgressChanged();
     void assetAudioAnalysisFinished(const QString &assetId, const QVariantList &onsets,
                                     const QVariantList &beats, double bpm, double confidence,
                                     bool ok, const QString &message);
@@ -129,5 +134,7 @@ private:
     QSharedPointer<QAtomicInt> m_assetDetectCancel;
     QSharedPointer<QAtomicInt> m_audioAssetCancel;
     quint64 m_audioGeneration = 0;
+    bool m_audioAnalyzing = false;
+    double m_audioProgress = 0.0;
     quint64 m_sceneGeneration = 0;
 };
