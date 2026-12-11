@@ -66,7 +66,7 @@ function similarity(a, b, tolerance) {
 }
 
 // Candidate fields: {assetId, start, end, duration, brightness, contrast,
-// aspectRatio, motion, blackRatio, rating, id}. Scores are inspectable 0..100.
+// aspectRatio, motion, blackRatio, blackFrameRatio, rating, id}. Scores are inspectable 0..100.
 function rankCandidates(profile, candidates, options) {
     if (!profile || !profile.valid)
         return [];
