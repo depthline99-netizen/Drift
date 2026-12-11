@@ -477,8 +477,9 @@ Item {
             Button {
                 width: parent.width
                 text: root.batchScanning ? qsTr("Analyzing footage and audio…") : qsTr("2 · Analyze all other footage videos and audio")
-                enabled: !EditorState.scenes.detecting && !root.batchScanning
-                    && root.selectedReferenceAssetId !== "" && root.referenceAssets.length > 1
+                enabled: !EditorState.scenes.detecting && !EditorState.scenes.audioAnalyzing
+                    && !root.batchScanning && root.selectedReferenceAssetId !== ""
+                    && root.referenceAssets.length > 1
                 onClicked: root.startBatchAnalysis()
             }
             Text {
@@ -532,7 +533,8 @@ Item {
             Button {
                 width: parent.width
                 text: qsTr("Analyze selected timeline clip")
-                enabled: !EditorState.scenes.detecting && root.trackIndex >= 0 && root.clipIndex >= 0
+                enabled: !EditorState.scenes.detecting && !EditorState.scenes.audioAnalyzing
+                    && root.trackIndex >= 0 && root.clipIndex >= 0
                 onClicked: root.analyzeSelectedClip()
             }
             Button {
