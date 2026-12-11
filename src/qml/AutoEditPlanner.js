@@ -330,6 +330,9 @@ function buildEditDecisionList(rankedShots, options) {
             sourceIn: sourceIn,
             sourceOut: sourceOut,
             duration: take,
+            referenceDuration: referenceDuration,
+            durationMatchScore: similarity(take, referenceDuration,
+                                           Math.max(0.5, referenceDuration)),
             beatAligned: beatAligned,
             matchScore: shot.score,
             matchScoreParts: shot.scoreParts || ({})
