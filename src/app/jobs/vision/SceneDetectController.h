@@ -55,6 +55,8 @@ public:
     // On success clipId carries the asset id so callers can distinguish this source scan.
     Q_INVOKABLE void detectAsset(const QString &assetId, double minSceneSeconds = 0.0,
                                  bool withObjects = false);
+    // Analyses the audio stream of an imported media asset without timeline insertion.
+    Q_INVOKABLE void analyzeAssetAudio(const QString &assetId);
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void clear();
     // Move the playhead to a detected scene. Scenes are in source time; this maps back
@@ -106,6 +108,9 @@ signals:
     void progressChanged();
     void statusChanged();
     void finished(bool ok, const QString &message);
+    void assetAudioAnalysisFinished(const QString &assetId, const QVariantList &onsets,
+                                    const QVariantList &beats, double bpm, double confidence,
+                                    bool ok, const QString &message);
 
 private:
     AppController *m_app = nullptr;
@@ -122,5 +127,7 @@ private:
     QString m_sceneDetectStatus;
     QAtomicInt m_sceneDetectCancel = 0;
     QSharedPointer<QAtomicInt> m_assetDetectCancel;
+    QSharedPointer<QAtomicInt> m_audioAssetCancel;
+    quint64 m_audioGeneration = 0;
     quint64 m_sceneGeneration = 0;
 };
