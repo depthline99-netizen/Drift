@@ -138,7 +138,8 @@ function durationDistributionSimilarity(duration, profile) {
 
 function objectLabelSimilarity(referenceLabels, candidateLabels) {
     var reference = referenceLabels || [];
-    var candidate = (candidateLabels || []).map(function(v) { return String(v).toLowerCase(); });
+    var candidate = (candidateLabels || []).map(function(v) { return String(v || "").trim().toLowerCase(); })
+        .filter(function(label) { return label.length > 0; });
     if (reference.length === 0 || candidate.length === 0)
         return 0.5; // neutral when optional object labels are unavailable
     var hits = 0;
