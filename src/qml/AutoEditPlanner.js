@@ -80,13 +80,11 @@ function rankCandidates(profile, candidates, options) {
         var start = finite(shot.start, NaN);
         var end = finite(shot.end, NaN);
         var duration = finite(shot.duration, end - start);
-        var blackValue = Number(shot.blackRatio);
         var blackFrameValue = Number(shot.blackFrameRatio);
         var blackMeasured = isFinite(blackFrameValue);
         var blackFrameRatio = blackMeasured ? clamp(blackFrameValue, 0, 1) : 0;
         if (!shot.assetId || !isFinite(start) || !isFinite(end)
-                || start < 0 || end <= start || duration <= 0
-                )
+                || start < 0 || end <= start || duration <= 0)
             continue;
 
         var durationScore = similarity(duration, profile.medianShotSeconds,
