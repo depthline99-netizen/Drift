@@ -278,6 +278,9 @@ Item {
                 enabled: !root.batchScanning
                 onActivated: index => {
                     root.selectedReferenceAssetId = root.referenceAssets[index].id
+                    root.referenceShots = []
+                    root.batchResults = []
+                    root.batchQueue = []
                     root.rankedShots = []
                     root.editPlan = ({})
                     root.message = qsTr("Reference selected. Analyse it to measure its shot structure.")
