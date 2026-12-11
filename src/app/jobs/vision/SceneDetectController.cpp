@@ -16,6 +16,7 @@
 #include <QJsonObject>
 #include <QSaveFile>
 #include <cmath>
+#include <utility>
 
 #include <QPointer>
 #include <QSettings>
