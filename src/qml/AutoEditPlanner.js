@@ -262,7 +262,8 @@ function buildEditDecisionList(rankedShots, options) {
     var shots = (rankedShots || []).slice();
 
     for (var i = 0; i < shots.length && total < targetSeconds; ++i) {
-        var referenceDuration = referenceShotDurations.length
+        var hasReferencePacing = referenceShotDurations.length > 0;
+        var referenceDuration = hasReferencePacing
             ? clamp(referenceShotDurations[selected.length % referenceShotDurations.length],
                     minShot, maxShot)
             : maxShot;
@@ -376,9 +377,10 @@ function buildEditDecisionList(rankedShots, options) {
             sourceIn: sourceIn,
             sourceOut: sourceOut,
             duration: take,
-            referenceDuration: referenceDuration,
-            durationMatchScore: similarity(take, referenceDuration,
-                                           Math.max(0.5, referenceDuration)),
+            referenceDuration: hasReferencePacing ? referenceDuration : 0,
+            durationMatchScore: hasReferencePacing
+                ? similarity(take, referenceDuration, Math.max(0.5, referenceDuration))
+                : 0,
             beatAligned: beatAligned,
             matchScore: shot.score,
             matchScoreParts: shot.scoreParts || ({})
