@@ -192,7 +192,7 @@ AndroidBottomSheet {
                   icon: Theme.icons.slidersHorizontal },
                 { id: "tracking", label: qsTr("Motion Tracking"),
                   detail: qsTr("Track points and attach clips to moving objects"),
-                  icon: Theme.icons.target }
+                  icon: Theme.icons.slidersHorizontal }
             ]
         },
         {
