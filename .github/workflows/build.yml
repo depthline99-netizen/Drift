@@ -39,12 +39,19 @@ jobs:
         shell: bash
         run: echo "version=0.0.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
+  tests:
+    name: Final source validation
+    permissions:
+      contents: write
+      actions: write
+    uses: ./.github/workflows/tests.yml
+
   package:
     name: Package
     permissions:
       contents: read
       actions: write
-    needs: meta
+    needs: [meta, tests]
     uses: ./.github/workflows/package.yml
     with:
       version: ${{ needs.meta.outputs.version }}
