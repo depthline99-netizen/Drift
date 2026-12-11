@@ -439,11 +439,12 @@ Item {
                         visible: Object.keys(parts).length > 0
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("Score details · duration %1 · brightness %2 · contrast %3 · motion %4 · black safety %5 · objects %6")
+                        text: qsTr("Score details · duration %1 · brightness %2 · contrast %3 · motion %4 · quality %5 · black safety %6 · objects %7")
                             .arg((Number(parts.duration || 0) * 100).toFixed(0))
                             .arg((Number(parts.brightness || 0) * 100).toFixed(0))
                             .arg((Number(parts.contrast || 0) * 100).toFixed(0))
                             .arg((Number(parts.motion || 0) * 100).toFixed(0))
+                            .arg((Number(parts.quality || 0) * 100).toFixed(0))
                             .arg((Number(parts.blackFrameSafety || 0) * 100).toFixed(0))
                             .arg((Number(parts.objectLabels || 0) * 100).toFixed(0))
                         color: Theme.c.androidToolPage.foregroundMuted
