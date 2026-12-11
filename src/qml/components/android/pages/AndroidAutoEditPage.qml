@@ -211,6 +211,7 @@ Item {
             targetSeconds: 20,
             minShotSeconds: 0.5,
             maxShotSeconds: 4,
+            referenceShotDurations: profile.shotDurationsInOrder,
             referenceBeatPeriod: referenceBeatPeriod()
         })
         message = editPlan.valid
